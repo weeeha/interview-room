@@ -39,6 +39,7 @@ export function createApp(env: NodeJS.ProcessEnv = process.env, opts: AppOptions
   let providers = opts.providers;
   const getProviders = () => (providers ??= createProviders(env));
   const sessionsDir = resolve(opts.sessionsDir ?? env.SESSIONS_DIR ?? "./sessions");
+  const roomsDir = resolve(opts.roomsDir ?? env.ROOMS_DIR ?? "./rooms");
   const feedback = createFeedbackService({
     sessionsDir,
     banksDir: bankDir(env),
@@ -48,6 +49,7 @@ export function createApp(env: NodeJS.ProcessEnv = process.env, opts: AppOptions
   const service = createSessionService({
     getProviders,
     sessionsDir,
+    roomsDir,
     banksDir: bankDir(env),
     now: opts.now,
     onSessionEnded: (session) => {
@@ -60,7 +62,7 @@ export function createApp(env: NodeJS.ProcessEnv = process.env, opts: AppOptions
 
   app.get("/api/health", (c) => c.json({ ok: true, providers: providerNamesFromEnv(env) }));
   app.route("/", banksRoutes(env));
-  app.route("/", roomsRoutes(env, { roomsDir: opts.roomsDir, mediaDir: opts.mediaDir }));
+  app.route("/", roomsRoutes(env, { roomsDir, mediaDir: opts.mediaDir }));
   app.route("/", sessionRoutes(service, env));
   app.route("/", feedbackRoutes(feedback));
   return app;

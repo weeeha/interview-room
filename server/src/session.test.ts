@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, existsSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, existsSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -10,6 +10,7 @@ import type { LLMProvider } from "./providers/llm/types.ts";
 import { createFakeSTT } from "./providers/stt/fake.ts";
 import { createFakeTTS } from "./providers/tts/fake.ts";
 import type { TurnLine } from "./session.ts";
+import { NEUTRAL } from "./interviewer/profiles.ts";
 
 const dirs: string[] = [];
 afterEach(() => {
@@ -670,5 +671,93 @@ describe("audio route", () => {
     expect((await app.request(`/api/session/${s.id}/audio/..%2F..%2F${s.id}%2Fsession.json`)).status).toBe(404);
     expect((await app.request(`/api/session/${s.id}/audio/nope.wav`)).status).toBe(404);
     expect((await app.request(`/api/session/${s.id}/audio/turn-00-s0.wav`)).status).toBe(200);
+  });
+});
+
+function recordingTTS() {
+  const base = createFakeTTS();
+  const said: Array<{ text: string; voice: string }> = [];
+  const prepared: Array<{ text: string; voice: string }> = [];
+  return {
+    said,
+    prepared,
+    tts: {
+      name: "recording",
+      synthesize: (text: string, voice: string) => (said.push({ text, voice }), base.synthesize(text, voice)),
+      prepare: async (text: string, voice: string) => void prepared.push({ text, voice }),
+    },
+  };
+}
+
+describe("panel sessions", () => {
+  it("test_panel_room_session_has_two_speakers", async () => {
+    const { app } = setup();
+    expect((await create(app, { roomId: "panel-room" })).speakerCount).toBe(2);
+    expect((await create(app)).speakerCount).toBeUndefined();
+    expect((await create(app, { roomId: "no-such-room" })).speakerCount).toBeUndefined();
+  });
+
+  it("test_panel_lines_and_turns_carry_the_speaker", async () => {
+    const { app } = setup({ stt: createFakeSTT(["First answer with detail.", "Second.", "Third."]) });
+    const s = await create(app, { roomId: "panel-room" });
+    const start = await turn(app, s.id, { kind: "start" });
+    const startSentences = start.filter((l) => l.type === "sentence");
+    expect(startSentences.length).toBeGreaterThan(0);
+    expect(startSentences.every((l) => "speaker" in l && l.speaker === 0)).toBe(true);
+    let last: TurnLine[] = [];
+    for (let i = 0; i < 3; i++) last = await turn(app, s.id, { kind: "answer" }, true); // two follow-ups, then question 2
+    const q2 = last.find((l) => l.type === "sentence" && l.kind === "question");
+    expect(q2 && "speaker" in q2 ? q2.speaker : undefined).toBe(1);
+    const turns = (await getSession(app, s.id)).turns.filter((t) => t.role === "interviewer");
+    expect(turns.map((t) => t.speaker)).toEqual([0, 0, 0, 1]);
+  });
+
+  it("test_each_speaker_is_rendered_with_its_own_voice", async () => {
+    const r = recordingTTS();
+    const { app } = setup({ tts: r.tts, stt: createFakeSTT(["First answer with detail.", "Second.", "Third."]) });
+    const s = await create(app, { roomId: "panel-room" });
+    await turn(app, s.id, { kind: "start" });
+    expect(r.said.length).toBeGreaterThan(0);
+    expect(r.said.every((c) => c.voice === NEUTRAL.voiceId)).toBe(true);
+    expect(r.prepared.at(-1)?.voice).toBe(NEUTRAL.panelVoiceId); // question 2 belongs to speaker 1
+    for (let i = 0; i < 3; i++) await turn(app, s.id, { kind: "answer" }, true);
+    expect(r.said.at(-1)?.voice).toBe(NEUTRAL.panelVoiceId);
+  });
+
+  it("test_one_speaker_lines_have_no_speaker_field", async () => {
+    const r = recordingTTS();
+    const { app } = setup({ tts: r.tts });
+    const s = await create(app);
+    const lines = await turn(app, s.id, { kind: "start" });
+    for (const l of lines) expect("speaker" in l).toBe(false);
+    expect((await getSession(app, s.id)).turns.every((t) => !("speaker" in t))).toBe(true);
+    expect(r.prepared.every((c) => c.voice === NEUTRAL.voiceId)).toBe(true);
+  });
+
+  it("test_session_without_speaker_count_resumes_as_one_speaker", async () => {
+    const { app, dir, make } = setup({ stt: createFakeSTT(["An answer with detail."]) });
+    const s = await create(app, { roomId: "panel-room" });
+    // A session written before speakerCount existed: same room id, no field.
+    const file = join(dir, s.id, "session.json");
+    const saved = JSON.parse(readFileSync(file, "utf8")) as Session;
+    delete saved.speakerCount;
+    writeFileSync(file, JSON.stringify(saved));
+    const restarted = make();
+    const start = await turn(restarted, s.id, { kind: "start" });
+    const next = await turn(restarted, s.id, { kind: "answer" }, true);
+    for (const l of [...start, ...next]) expect("speaker" in l).toBe(false);
+  });
+
+  it("test_panel_room_with_one_anchor_has_one_speaker", async () => {
+    const roomsDir = mkdtempSync(join(tmpdir(), "ir-rooms-"));
+    dirs.push(roomsDir);
+    const panel = JSON.parse(readFileSync("rooms/panel-room.json", "utf8")) as { interviewerAnchors: unknown[] };
+    panel.interviewerAnchors = panel.interviewerAnchors.slice(0, 1);
+    writeFileSync(join(roomsDir, "panel-room.json"), JSON.stringify(panel));
+    const { app } = setup({}, { roomsDir });
+    const s = await create(app, { roomId: "panel-room" });
+    expect(s.speakerCount).toBeUndefined();
+    const lines = await turn(app, s.id, { kind: "start" });
+    expect(lines.at(-1)).toMatchObject({ type: "done" });
   });
 });
