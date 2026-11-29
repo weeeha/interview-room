@@ -21,7 +21,7 @@ const DEFAULTS: Choices = { roomId: "", bankId: "", style: "neutral", length: 10
 // Used when the server has no room list: the three rooms of the draft.
 const FALLBACK_ROOMS: RoomInfo[] = [
   { id: "office", label: "Interview office", description: "One interviewer across a desk." },
-  { id: "panel", label: "Panel room", description: "A long table, one voice." },
+  { id: "panel", label: "Panel room", description: "A long table, two interviewers." },
   { id: "call", label: "Video-call corner", description: "A desk and a screen at home." },
 ];
 

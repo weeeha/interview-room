@@ -1,4 +1,5 @@
 // Pure view logic for the report screen. No React, no DOM, so it is testable in node.
+import { speakerLabel } from "../room/speakers.ts";
 import type { Session, Turn } from "../../../shared/types.ts";
 import type { QuestionReport, Report, ReportStage, RubricKey } from "../reportApi.ts";
 
@@ -49,7 +50,8 @@ export function deliveryRows(d: Report["delivery"]): Array<{ label: string; valu
   ];
 }
 
-export const speaker = (t: Pick<Turn, "role">): string => (t.role === "candidate" ? "You" : "Interviewer");
+/** "You", "Interviewer", or in a panel session "Interviewer 1" or "Interviewer 2". */
+export const speaker = (t: Pick<Turn, "role" | "speaker">): string => (t.role === "candidate" ? "You" : speakerLabel(t.speaker));
 
 /**
  * What to show for a turn with no text. An interrupted interviewer turn is empty when the candidate spoke
