@@ -11,6 +11,7 @@ export type Room = {
   groundPlaneOffset?: number;
   seat: { position: [number, number, number]; yawDeg: number; lookLimitDeg: number };
   interviewerAnchors: Array<{ position: [number, number, number]; label: string }>;
+  description?: string; // one line for the setup card
 };
 
 export type QuestionBank = {
@@ -36,6 +37,7 @@ export type InterviewerProfile = {
   persona: string; // prompt text
   maxFollowUpsPerQuestion: number; // default 2
   voiceId: string;
+  panelVoiceId: string; // voice of the second interviewer in a panel session
 };
 
 export type Session = {
@@ -47,6 +49,8 @@ export type Session = {
   profileId: string;
   targetDurationSec: number; // default 600
   roleContext?: string; // pasted by the user, kept local
+  /** 2 in a panel session; absent means one interviewer. Fixed at creation. */
+  speakerCount?: number;
   providers: { stt: string; llm: string; tts: string };
   status: "created" | "running" | "ended" | "reported" | "failed";
   turns: Turn[];
@@ -65,6 +69,8 @@ export type Turn = {
   /** Profiling marks for a reply, in ms. `server` counts from the moment the turn request arrived, `client` from the candidate's detected end of speech. */
   stages?: { server?: Record<string, number>; client?: Record<string, number> };
   interrupted?: boolean;
+  /** Interviewer turns of a panel session only: which interviewer spoke (0 or 1). */
+  speaker?: number;
 };
 
 export type FeedbackReport = {
