@@ -35,6 +35,8 @@ export type LoopSnapshot = {
   /** 0 normal, 1 after the silence prompt has been spoken. */
   silenceStage: 0 | 1;
   interviewerCaption: string;
+  /** Panel sessions only: who said the caption line. */
+  interviewerSpeaker?: number;
   candidateCaption: string;
   /** Number of candidate turns the server has transcribed or accepted. */
   candidateTurns: number;
@@ -100,6 +102,11 @@ type TurnRecord = {
 
 type Pending = { meta: TurnMeta; audio?: Blob };
 
+/** Adds the speaker only when there is one, so one-interviewer items keep their exact shape. */
+function withSpeaker<T extends PlaybackItem | Omit<PlaybackItem, "url">>(item: T, speaker: number | undefined): T {
+  return speaker === undefined ? item : { ...item, speaker };
+}
+
 export function createLoop(o: LoopOptions): Loop {
   const rel = (t: number) => t - o.sessionStartMs;
 
@@ -127,7 +134,7 @@ export function createLoop(o: LoopOptions): Loop {
   let emptyTranscript = false;
   let cur: TurnRecord | null = null;
   let prevInfo: PrevInfo | null = null; // timings of the last interviewer turn, sent with the next request
-  let held: Array<{ turnIndex: number; sentenceIndex: number; text: string }> = [];
+  let held: Array<{ turnIndex: number; sentenceIndex: number; text: string; speaker?: number }> = [];
   let lastKind: TurnKind = "start";
   let lastRequest: Pending | null = null;
   let timer: unknown = null;
@@ -150,7 +157,7 @@ export function createLoop(o: LoopOptions): Loop {
       o.capture.setInterviewerSpeaking(true);
       if (snap.phase === "thinking" || snap.phase === "listening") set({ phase: "interviewer" });
     }),
-    o.playback.onSentenceStart(({ text }) => set({ interviewerCaption: text })),
+    o.playback.onSentenceStart(({ text, speaker }) => set({ interviewerCaption: text, ...(speaker !== undefined ? { interviewerSpeaker: speaker } : {}) })),
     o.playback.onIdle(() => {
       o.capture.setInterviewerSpeaking(false);
       maybeFinished();
@@ -188,7 +195,7 @@ export function createLoop(o: LoopOptions): Loop {
   function flushHeld(upToSentence = Infinity) {
     const send = held.filter((h) => h.sentenceIndex < upToSentence);
     held = held.filter((h) => h.sentenceIndex >= upToSentence);
-    for (const h of send) o.playback.enqueue({ turnIndex: h.turnIndex, sentenceIndex: h.sentenceIndex, text: h.text } satisfies PlaybackItem);
+    for (const h of send) o.playback.enqueue(withSpeaker({ turnIndex: h.turnIndex, sentenceIndex: h.sentenceIndex, text: h.text }, h.speaker));
   }
 
   function interviewerRecord(extra: Partial<PrevInfo> = {}): PrevInfo | null {
@@ -258,9 +265,9 @@ export function createLoop(o: LoopOptions): Loop {
           cur.firstSentenceAt ??= o.now();
         }
         if (o.tts === "speech") {
-          o.playback.enqueue({ turnIndex: line.turnIndex, sentenceIndex: line.sentenceIndex, text: line.text });
+          o.playback.enqueue(withSpeaker({ turnIndex: line.turnIndex, sentenceIndex: line.sentenceIndex, text: line.text }, line.speaker));
         } else {
-          held.push({ turnIndex: line.turnIndex, sentenceIndex: line.sentenceIndex, text: line.text });
+          held.push(withSpeaker({ turnIndex: line.turnIndex, sentenceIndex: line.sentenceIndex, text: line.text }, line.speaker));
         }
         break;
       }
@@ -269,7 +276,7 @@ export function createLoop(o: LoopOptions): Loop {
         const mine = held.find((h) => h.turnIndex === line.turnIndex && h.sentenceIndex === line.sentenceIndex);
         held = held.filter((h) => h !== mine);
         const text = mine?.text ?? "";
-        o.playback.enqueue({ turnIndex: line.turnIndex, sentenceIndex: line.sentenceIndex, text, url: line.url });
+        o.playback.enqueue(withSpeaker({ turnIndex: line.turnIndex, sentenceIndex: line.sentenceIndex, text, url: line.url }, mine?.speaker));
         break;
       }
       case "done":

@@ -6,7 +6,8 @@ class FakeSource {
   onended: (() => void) | null = null;
   started = false;
   stopped = false;
-  connect() {}
+  connectedTo: unknown = null;
+  connect(node: unknown) { this.connectedTo = node; }
   disconnect() {}
   start() { this.started = true; }
   stop() { this.stopped = true; }
@@ -54,6 +55,55 @@ function setup(opts: { speechVoices?: number } = {}) {
 }
 
 describe("playback queue", () => {
+  it("test_items_play_through_their_speakers_node", async () => {
+    const t = setup();
+    t.pb.enqueue({ turnIndex: 0, sentenceIndex: 0, text: "One.", url: "/a", speaker: 1 });
+    await t.tick();
+    await t.tick();
+    expect(t.sources).toHaveLength(1);
+    expect(t.sources[0]!.connectedTo).toBe(t.pb.speakerOutput(1));
+    expect(t.pb.speakerOutput(1)).not.toBe(t.pb.output);
+    expect(t.pb.currentSpeaker()).toBe(1);
+  });
+
+  it("test_items_without_a_speaker_use_the_first_node", async () => {
+    const t = setup();
+    t.pb.enqueue({ turnIndex: 0, sentenceIndex: 0, text: "One.", url: "/a" });
+    await t.tick();
+    await t.tick();
+    expect(t.sources[0]!.connectedTo).toBe(t.pb.output);
+    expect(t.pb.speakerOutput(0)).toBe(t.pb.output);
+    expect(t.pb.currentSpeaker()).toBe(0);
+  });
+
+  it("test_stop_silences_every_speaker", async () => {
+    const t = setup();
+    t.pb.enqueue({ turnIndex: 0, sentenceIndex: 0, text: "One.", url: "/a", speaker: 1 });
+    t.pb.enqueue({ turnIndex: 0, sentenceIndex: 1, text: "Two.", url: "/b", speaker: 0 });
+    await t.tick();
+    await t.tick();
+    expect(t.pb.currentSpeaker()).toBe(1);
+    t.pb.stop();
+    expect(t.sources.every((s) => !s.started || s.stopped)).toBe(true);
+    expect(t.pb.isPlaying()).toBe(false);
+    expect(t.pb.currentSpeaker()).toBeUndefined();
+    await t.tick();
+    await t.tick();
+    expect(t.sources).toHaveLength(1);
+  });
+
+  it("test_sentence_start_carries_the_speaker_for_spoken_items", async () => {
+    const t = setup();
+    const seen: Array<number | undefined> = [];
+    t.pb.onSentenceStart((e) => void seen.push(e.speaker));
+    t.pb.enqueue({ turnIndex: 0, sentenceIndex: 0, text: "Spoken.", speaker: 1 });
+    await t.tick();
+    await t.tick();
+    expect(t.spoken).toHaveLength(1);
+    (t.spoken[0]!.u.onstart as () => void)();
+    expect(seen).toEqual([1]);
+  });
+
   it("reports playing while the only item is still being decoded", async () => {
     const t = setup();
     t.pb.enqueue({ turnIndex: 0, sentenceIndex: 0, text: "One.", url: "/a" });

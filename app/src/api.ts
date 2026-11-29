@@ -47,7 +47,7 @@ export type TurnMeta = {
 
 export type TurnLine =
   | { type: "transcript"; turnIndex: number; text: string; sttMs?: number }
-  | { type: "sentence"; turnIndex: number; sentenceIndex: number; text: string; kind?: string }
+  | { type: "sentence"; turnIndex: number; sentenceIndex: number; text: string; kind?: string; speaker?: number }
   | { type: "audio"; turnIndex: number; sentenceIndex: number; url: string }
   | { type: "done"; turnIndex: number; kind?: string; closing: boolean; latency?: { sttMs?: number; llmFirstTokenMs?: number } }
   | { type: "error"; stage: "stt" | "llm" | "tts"; message: string };
