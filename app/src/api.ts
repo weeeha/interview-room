@@ -59,6 +59,8 @@ export type SessionDetail = {
   status: string;
   targetDurationSec: number;
   bankId?: string;
+  /** 2 in a panel session; absent means one interviewer. */
+  speakerCount?: number;
   turns: Array<{ index: number; role: string; text: string }>;
 };
 
