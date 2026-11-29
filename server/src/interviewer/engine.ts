@@ -31,6 +31,11 @@ export type Engine = {
   isClosed(): boolean;
   /** Text of the bank question that would be asked next, so its audio can be rendered ahead. */
   upcomingQuestion(): string | undefined;
+  /**
+   * The start of the messages the next follow-up will send (system prompt and the conversation so far),
+   * so the model can evaluate them while the candidate answers. Undefined when no question is open.
+   */
+  warmMessages(): ChatMessage[] | undefined;
 };
 
 /** The closing line is delivered at a turn boundary once this much of the target is left. */
@@ -180,7 +185,7 @@ export function createEngine(opts: EngineOptions): Engine {
     yield say(qn.text, "question", qn.id);
   }
 
-  function renderUserMessage(remaining: number): string {
+  function renderConversation(): string {
     const recent = st.transcript.slice(-TRANSCRIPT_WINDOW);
     const rendered: string[] = [];
     let prev: Entry["role"] | null = null;
@@ -190,9 +195,16 @@ export function createEngine(opts: EngineOptions): Engine {
       else rendered.push(`${label}: ${oneLine(e.text)}`);
       prev = e.role;
     }
+    return ["Conversation so far:", rendered.join("\n")].join("\n");
+  }
+
+  function systemFor(qn: Question): ChatMessage {
+    return { role: "system", content: buildSystemPrompt({ profile, question: qn, roleContext: opts.roleContext }) };
+  }
+
+  function renderUserMessage(remaining: number): string {
     return [
-      "Conversation so far:",
-      rendered.join("\n"),
+      renderConversation(),
       "",
       `The candidate has just finished answering. You may ask up to ${remaining} more follow-up question(s) on this topic.`,
       "Reply with one short follow-up in one or two sentences. It must quote or paraphrase a specific thing the candidate just said.",
@@ -204,7 +216,7 @@ export function createEngine(opts: EngineOptions): Engine {
   /** Streams a follow-up from the LLM. `res.skip` is set when the model asked to move on. */
   async function* llmFollowUp(qn: Question, signal: AbortSignal | undefined, res: { spoke: number; skip: boolean }) {
     const messages: ChatMessage[] = [
-      { role: "system", content: buildSystemPrompt({ profile, question: qn, roleContext: opts.roleContext }) },
+      systemFor(qn),
       { role: "user", content: renderUserMessage(profile.maxFollowUpsPerQuestion - st.followUps) },
     ];
     const splitter = new SentenceSplitter();
@@ -331,6 +343,14 @@ export function createEngine(opts: EngineOptions): Engine {
   return {
     next: (event, o) => run(event, o?.signal),
     upcomingQuestion: () => (st.closed ? undefined : pickNext()?.text),
+    warmMessages() {
+      const qn = st.closed ? undefined : current();
+      if (!qn) return undefined;
+      // The window drops the oldest line once the next answer is added, which would break the shared
+      // prefix, so only warm while the transcript fits in it with room for that answer.
+      if (st.transcript.length >= TRANSCRIPT_WINDOW) return [systemFor(qn)];
+      return [systemFor(qn), { role: "user", content: renderConversation() }];
+    },
     commit(spokenText, interrupted) {
       const text = oneLine(spokenText);
       const kept = st.transcript.slice(0, st.lastTurnStart);

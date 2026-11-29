@@ -16,6 +16,24 @@ export function createLocalLLM(o: LocalLLMOptions): LLMProvider {
   const doFetch = o.fetchFn ?? fetch;
   return {
     name: "local",
+    // One token, so the server evaluates the whole prompt into its cache and stops. The model is also
+    // paged back in if it sat idle, which is where most of a cold first follow-up's time went.
+    async warm(messages) {
+      const res = await doFetch(`${base}/chat/completions`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          model: o.model || "local",
+          messages,
+          stream: false,
+          max_tokens: 1,
+          chat_template_kwargs: { enable_thinking: false },
+          cache_prompt: true,
+        }),
+      });
+      await res.body?.cancel();
+      if (!res.ok) throw new Error(`Local LLM answered ${res.status} to the warm-up`);
+    },
     async *stream(messages: ChatMessage[], opts) {
       const res = await doFetch(`${base}/chat/completions`, {
         method: "POST",

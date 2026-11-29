@@ -440,6 +440,37 @@ describe("turn stream", () => {
     expect(prepared.length).toBeGreaterThanOrEqual(2);
   });
 
+  it("test_model_is_warmed_after_each_new_question", async () => {
+    const warmed: string[] = [];
+    const base = createFakeLLM();
+    const llm: LLMProvider = {
+      name: "warmable",
+      stream: (m, o) => base.stream(m, o),
+      async warm(messages) {
+        warmed.push(messages[0]!.content);
+      },
+    };
+    const { app } = setup({ llm, stt: createFakeSTT(["An answer with detail.", "Another answer."]) });
+    const s = await create(app);
+    const first = await turn(app, s.id, { kind: "start" });
+    const asked = first.find((l) => l.type === "sentence" && l.kind === "question");
+    expect(warmed).toHaveLength(1);
+    expect(warmed[0]).toContain(asked && "text" in asked ? asked.text : "missing");
+    const second = await turn(app, s.id, { kind: "answer" }, true);
+    const newQuestion = second.some((l) => l.type === "sentence" && l.kind === "question");
+    // A follow-up keeps the same question, so the cache is already warm and nothing is sent.
+    expect(warmed).toHaveLength(newQuestion ? 2 : 1);
+  });
+
+  it("test_warm_failure_does_not_break_the_turn", async () => {
+    const base = createFakeLLM();
+    const llm: LLMProvider = { name: "warm-broken", stream: (m, o) => base.stream(m, o), warm: () => Promise.reject(new Error("llama busy")) };
+    const { app } = setup({ llm });
+    const s = await create(app);
+    const lines = await turn(app, s.id, { kind: "start" });
+    expect(lines[lines.length - 1]).toMatchObject({ type: "done", turnIndex: 0 });
+  });
+
   it("test_prepare_failure_does_not_break_the_turn", async () => {
     const base = createFakeTTS();
     const tts = {
