@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Session } from "../../../shared/types.ts";
 import type { Report } from "../reportApi.ts";
-import { audioFile, audioUrl, deliveryRows, formatSeconds, isLong, nextQuestionIndex, questionText, stageLabel, transcriptMarkdown } from "./reportView.ts";
+import { audioFile, audioUrl, deliveryRows, emptyTurnNote, formatSeconds, isLong, nextQuestionIndex, questionText, stageLabel, transcriptMarkdown } from "./reportView.ts";
 
 const session: Session = {
   id: "abc123def",
@@ -27,6 +27,18 @@ const report: Report = {
 };
 
 describe("report view logic", () => {
+  it("test_empty_turn_note_names_who_was_silent", () => {
+    const cutOff = { role: "interviewer", text: "  ", interrupted: true } as const;
+    const unsaved = { role: "interviewer", text: "" } as const;
+    expect(emptyTurnNote(unsaved, "short")).toBe("no text was saved for this turn");
+    expect(emptyTurnNote(unsaved, "sentence")).toBe("No text was saved for this turn.");
+    const silent = { role: "candidate", text: "" } as const;
+    expect(emptyTurnNote(cutOff, "short")).toBe("stopped before the first word");
+    expect(emptyTurnNote(cutOff, "sentence")).toBe("The interviewer was stopped before the first word.");
+    expect(emptyTurnNote(silent, "short")).toBe("no speech recognised");
+    expect(emptyTurnNote(silent, "sentence")).toBe("No speech was recognised in this turn.");
+  });
+
   it("test_delivery_rows_read_as_sentences", () => {
     expect(deliveryRows(report.delivery).map((r) => r.value)).toEqual(["146 words per minute", "1 time", "74 seconds", "6.2 seconds", "0 times"]);
     expect(formatSeconds(1)).toBe("1 second");
@@ -62,6 +74,11 @@ describe("report view logic", () => {
     expect(md).toContain("- Structure: 3 of 4. In order.");
     expect(md).toContain("**You, turn 2:** (no speech recognised)");
     expect(md).not.toContain("—");
+    const cut: Session = {
+      ...session,
+      turns: [...session.turns, { index: 3, role: "interviewer", kind: "prompt", text: "", startMs: 30000, endMs: 30400, interrupted: true }],
+    };
+    expect(transcriptMarkdown(cut, undefined, "Meta.")).toContain("**Interviewer, turn 3:** (stopped before the first word)");
     const bare = transcriptMarkdown(session, undefined, "Meta.");
     expect(bare).not.toContain("## Summary");
     expect(bare).toContain("## Transcript");

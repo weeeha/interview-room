@@ -3,7 +3,7 @@ import { Link, useParams, useSearchParams } from "react-router-dom";
 import type { Session, Turn } from "../../../shared/types.ts";
 import { fetchBankTitle, fetchSessionReport, retryReport, type QuestionReport, type Report as ReportData, type SessionReply } from "../reportApi.ts";
 import { PlayButton, Quote, ShowMore, type Player } from "./ReportParts.tsx";
-import { audioFile, audioUrl, deliveryRows, exportFileName, isLong, metaLine, nextQuestionIndex, questionText, RUBRIC_ORDER, speaker, stageLabel, transcriptMarkdown } from "./reportView.ts";
+import { audioFile, audioUrl, deliveryRows, emptyTurnNote, exportFileName, isLong, metaLine, nextQuestionIndex, questionText, RUBRIC_ORDER, speaker, stageLabel, transcriptMarkdown } from "./reportView.ts";
 import "../styles/report.css";
 
 const POLL_MS = 2000;
@@ -194,7 +194,7 @@ function TranscriptList({ session, player }: { session: Session; player: Player 
             <span className="who">
               {speaker(t)}, turn {t.index}
             </span>
-            <p>{t.text.trim() || "No speech was recognised in this turn."}</p>
+            <p>{t.text.trim() || emptyTurnNote(t, "sentence")}</p>
             <div className="finding-foot">
               <PlayButton turn={t} url={file ? audioUrl(session.id, file) : undefined} player={player} />
             </div>
