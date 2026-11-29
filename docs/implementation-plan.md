@@ -10,6 +10,8 @@
 
 **Spec:** [docs/spec.md](spec.md)
 
+**Status, 2026-11-28:** a box is ticked where the code, a named test or a results doc shows the step was done. Every open box says what it waits on; all of them wait on the owner, a Marble room, Safari, a paid run or a Quest 3. Measurements and passes: `docs/acceptance-results.md` and `docs/decisions-2026-11-21.md`.
+
 **Scope note:** Phases 0 and 1 are written step by step. Phases 2 to 5 are outlines with files, steps and checks per task. Expand each phase into full steps after the phase 0 results, because room load time, file size and frame rate decide how the room phases look. Phase 2 is the most valuable work in the project and is the first to expand.
 
 ## Global Constraints
@@ -62,9 +64,9 @@ Goal: prove that a Marble room can be generated, exported and viewed from a seat
 - Create: `spike/README.md`
 - Local only: `media/` (ignored by git, made by hand)
 
-- [ ] **Step 1:** On branch `spike/phase-0`, create `.gitignore` with these lines: `media/`, `sessions/`, `.env`, `node_modules/`, `dist/`, `.DS_Store`.
-- [ ] **Step 2:** Write `spike/README.md` with the goal, the commands to serve the viewer, and where the exported files go (`media/rooms/`).
-- [ ] **Step 3:** Run `mkdir -p media/rooms` locally.
+- [x] **Step 1:** On branch `spike/phase-0`, create `.gitignore` with these lines: `media/`, `sessions/`, `.env`, `node_modules/`, `dist/`, `.DS_Store`.
+- [x] **Step 2:** Write `spike/README.md` with the goal, the commands to serve the viewer, and where the exported files go (`media/rooms/`).
+- [x] **Step 3:** Run `mkdir -p media/rooms` locally.
 
 **Check:** `git status --short` lists `.gitignore` and `spike/README.md` only. Create `media/rooms/test.txt`, run `git status --short` again, and confirm the file does not appear. Delete the test file.
 
@@ -74,10 +76,10 @@ Goal: prove that a Marble room can be generated, exported and viewed from a seat
 - Create: `spike/prompts/interview-office.md`
 - Local only: `media/rooms/interview-office/` (exports)
 
-- [ ] **Step 1:** Write the prompt in `spike/prompts/interview-office.md`. Starting text: "A quiet mid-size meeting room seen from a seat at a round table. Two empty chairs across the table, a large window with soft daylight on the left, a plain whiteboard on the wall, a closed door behind the chairs, neutral carpet, no people, no readable text." The prompt describes no real building and names no company.
-- [ ] **Step 2:** In the Marble web app on the Free plan, generate a world from the prompt. Do not enter payment details. Note the generation time on a clock (the docs estimate about 5 minutes).
-- [ ] **Step 3:** If the first result has people, readable text or a warped table, regenerate once with the prompt adjusted. Free plan allows 4 generations in total. Record how many were used.
-- [ ] **Step 4:** Look at the room from where a seated person would be. Write two lines in `spike/results.md` under "Seat view": what looks right, what looks wrong.
+- [x] **Step 1:** Write the prompt in `spike/prompts/interview-office.md`. Starting text: "A quiet mid-size meeting room seen from a seat at a round table. Two empty chairs across the table, a large window with soft daylight on the left, a plain whiteboard on the wall, a closed door behind the chairs, neutral carpet, no people, no readable text." The prompt describes no real building and names no company.
+- [ ] **Step 2:** In the Marble web app on the Free plan, generate a world from the prompt. Do not enter payment details. Note the generation time on a clock (the docs estimate about 5 minutes). *(Open: needs the owner's Marble account.)*
+- [ ] **Step 3:** If the first result has people, readable text or a warped table, regenerate once with the prompt adjusted. Free plan allows 4 generations in total. Record how many were used. *(Open: needs the owner's Marble account.)*
+- [ ] **Step 4:** Look at the room from where a seated person would be. Write two lines in `spike/results.md` under "Seat view": what looks right, what looks wrong. *(Open: needs the owner's Marble account.)*
 
 **Check:** `spike/results.md` shows the generation time and the number of generations used. The generated world opens in the Marble viewer.
 
@@ -87,11 +89,11 @@ Goal: prove that a Marble room can be generated, exported and viewed from a seat
 - Modify: `spike/results.md`
 - Local only: `media/rooms/interview-office/*.spz`, `*.ply`, `*.glb`
 
-- [ ] **Step 1:** Try to export the splats from the web app. Record exactly which export options the Free plan shows. This settles the `[PAID]` question in the cost register.
-- [ ] **Step 2:** If the Free plan cannot export, stop and ask the owner: (1) the Standard plan, listed at $20/month, or (2) API credits, minimum $5.00, with PLY splat export free of credits. Do not buy either without the owner's go.
-- [ ] **Step 3:** Export every splat variant available (SPZ about 2M and about 500k, PLY if offered) and the collider GLB.
-- [ ] **Step 4:** Record each file's size in megabytes with `ls -l` in a table in `spike/results.md`. The World Labs docs give splat counts only, so these are the first size numbers.
-- [ ] **Step 5:** Also save the viewer metadata if the export includes `metric_scale_factor` and `ground_plane_offset`.
+- [ ] **Step 1:** Try to export the splats from the web app. Record exactly which export options the Free plan shows. This settles the `[PAID]` question in the cost register. *(Open: needs the owner's Marble account.)*
+- [ ] **Step 2:** If the Free plan cannot export, stop and ask the owner: (1) the Standard plan, listed at $20/month, or (2) API credits, minimum $5.00, with PLY splat export free of credits. Do not buy either without the owner's go. *(Open: needs the owner's Marble account.)*
+- [ ] **Step 3:** Export every splat variant available (SPZ about 2M and about 500k, PLY if offered) and the collider GLB. *(Open: needs the owner's Marble account.)*
+- [ ] **Step 4:** Record each file's size in megabytes with `ls -l` in a table in `spike/results.md`. The World Labs docs give splat counts only, so these are the first size numbers. *(Open: needs the owner's Marble account.)*
+- [ ] **Step 5:** Also save the viewer metadata if the export includes `metric_scale_factor` and `ground_plane_offset`. *(Open: needs the owner's Marble account.)*
 
 **Check:** `spike/results.md` contains a table with file name, format, splat count (as documented) and size in MB for each file. Every cell is filled from a real file.
 
@@ -101,13 +103,13 @@ Goal: prove that a Marble room can be generated, exported and viewed from a seat
 - Create: `spike/viewer/index.html`
 - Modify: `spike/results.md`
 
-- [ ] **Step 1:** Write `spike/viewer/index.html` with an import map for three.js and Spark from a CDN, each at an exact pinned version at least two weeks old. Check the Spark documentation for the current loading API (unverified here) and use it.
-- [ ] **Step 2:** Load the chosen splat file from a local static server (`python3 -m http.server` in the repo root, file read from `media/rooms/...`).
-- [ ] **Step 3:** Apply the axis fix: rotate the splat object 180 degrees about X (Marble's raw OpenCV frame to three.js). If `metric_scale_factor` is present, apply it, then subtract `ground_plane_offset` from the centers' Y value.
-- [ ] **Step 4:** Place the camera at an eye height of 1.2 m inside the room, looking at the far chairs. Add pointer drag for yaw and pitch, limited to 60 degrees of yaw.
-- [ ] **Step 5:** Add an overlay showing page-load-to-first-frame time in seconds (from `performance.now()` to the first rendered frame of the splat) and a 10-second average fps.
-- [ ] **Step 6:** Run the viewer in Chrome and Safari, each with the browser pane fronted and an explicit 1440 by 900 viewport. Record the load time and average fps for each file variant in `spike/results.md`. Take one screenshot per browser into `media/screens/` (local only).
-- [ ] **Step 7:** Check for artifacts: floaters near the camera, missing floor, an upside-down room, warped table edges. List each in `spike/results.md`.
+- [x] **Step 1:** Write `spike/viewer/index.html` with an import map for three.js and Spark from a CDN, each at an exact pinned version at least two weeks old. Check the Spark documentation for the current loading API (unverified here) and use it.
+- [x] **Step 2:** Load the chosen splat file from a local static server (`python3 -m http.server` in the repo root, file read from `media/rooms/...`).
+- [x] **Step 3:** Apply the axis fix: rotate the splat object 180 degrees about X (Marble's raw OpenCV frame to three.js). If `metric_scale_factor` is present, apply it, then subtract `ground_plane_offset` from the centers' Y value.
+- [x] **Step 4:** Place the camera at an eye height of 1.2 m inside the room, looking at the far chairs. Add pointer drag for yaw and pitch, limited to 60 degrees of yaw.
+- [x] **Step 5:** Add an overlay showing page-load-to-first-frame time in seconds (from `performance.now()` to the first rendered frame of the splat) and a 10-second average fps.
+- [ ] **Step 6:** Run the viewer in Chrome and Safari, each with the browser pane fronted and an explicit 1440 by 900 viewport. Record the load time and average fps for each file variant in `spike/results.md`. Take one screenshot per browser into `media/screens/` (local only). *(Open: needs a real Marble room; Safari not opened yet.)*
+- [ ] **Step 7:** Check for artifacts: floaters near the camera, missing floor, an upside-down room, warped table edges. List each in `spike/results.md`. *(Open: needs a real Marble room.)*
 
 **Check:** `spike/results.md` has rows for each file and browser with load seconds and average fps. Both screenshots show the room right side up, from the seat. If the room appears upside down or mirrored, the axis fix is wrong and this task is not done.
 
@@ -117,9 +119,9 @@ Goal: prove that a Marble room can be generated, exported and viewed from a seat
 - Modify: `spike/results.md`
 - Modify: `docs/spec.md` (replace AC-1 and AC-2 initial targets with measured values or revised targets)
 
-- [ ] **Step 1:** Compare the results with the gates below. Write "go", "go with changes" or "no-go" at the top of `spike/results.md`, with one paragraph of reasons.
-- [ ] **Step 2:** Update AC-1 and AC-2 in the spec with the measured numbers.
-- [ ] **Step 3:** Show the owner the screenshots and the table and ask for a decision.
+- [ ] **Step 1:** Compare the results with the gates below. Write "go", "go with changes" or "no-go" at the top of `spike/results.md`, with one paragraph of reasons. *(Open: needs a real Marble room and the owner.)*
+- [ ] **Step 2:** Update AC-1 and AC-2 in the spec with the measured numbers. *(Open: needs a real Marble room and the owner.)*
+- [ ] **Step 3:** Show the owner the screenshots and the table and ask for a decision. *(Open: needs a real Marble room and the owner.)*
 
 | Gate | Initial go threshold |
 |---|---|
@@ -146,9 +148,9 @@ Goal: three static screens and their states, to look at before any real code. Th
 **Files:**
 - Create: `draft/unslop-notes.md`
 
-- [ ] **Step 1:** Run the `unslop` anti-slop skill in constraint mode before drawing anything. Copy its constraints into `draft/unslop-notes.md`.
-- [ ] **Step 2:** Add project-specific constraints: the room view is the hero of the room screen, captions are legible over a splat background, the report is text first, no stock gradients, no decorative icons without a job.
-- [ ] **Step 3:** Choose a type scale, two colors plus neutrals and a spacing unit. Write them at the top of `draft/draft.css` as CSS variables, with dark mode values under `prefers-color-scheme`.
+- [x] **Step 1:** Run the `unslop` anti-slop skill in constraint mode before drawing anything. Copy its constraints into `draft/unslop-notes.md`.
+- [x] **Step 2:** Add project-specific constraints: the room view is the hero of the room screen, captions are legible over a splat background, the report is text first, no stock gradients, no decorative icons without a job.
+- [x] **Step 3:** Choose a type scale, two colors plus neutrals and a spacing unit. Write them at the top of `draft/draft.css` as CSS variables, with dark mode values under `prefers-color-scheme`.
 
 **Check:** `draft/unslop-notes.md` exists with the skill's constraints and the project list. `draft/draft.css` has `:root` variables with a dark-mode block.
 
@@ -158,10 +160,10 @@ Goal: three static screens and their states, to look at before any real code. Th
 - Create: `draft/setup.html`
 - Create: `draft/draft.css`, `draft/draft.js`
 
-- [ ] **Step 1:** Build the setup screen: room picker (three cards: interview office, panel room, video-call corner, each with a placeholder image block labelled "room view"), question bank select, interviewer style (warm, neutral, probing), length (5, 10, 20 minutes), optional role context textarea, start button.
-- [ ] **Step 2:** Add the past-sessions list with two invented rows (date, bank name, length, link to the report).
-- [ ] **Step 3:** Add states reachable through a `?state=` query value: `empty` (no banks, no sessions), `loading`, `error` (server unreachable), `long` (long role context).
-- [ ] **Step 4:** Add a note under the start button listing which providers will be used and whether any costs money. In the draft this reads "All local. No cost."
+- [x] **Step 1:** Build the setup screen: room picker (three cards: interview office, panel room, video-call corner, each with a placeholder image block labelled "room view"), question bank select, interviewer style (warm, neutral, probing), length (5, 10, 20 minutes), optional role context textarea, start button.
+- [x] **Step 2:** Add the past-sessions list with two invented rows (date, bank name, length, link to the report).
+- [x] **Step 3:** Add states reachable through a `?state=` query value: `empty` (no banks, no sessions), `loading`, `error` (server unreachable), `long` (long role context).
+- [x] **Step 4:** Add a note under the start button listing which providers will be used and whether any costs money. In the draft this reads "All local. No cost."
 
 **Check:** open `draft/setup.html` with each of the five `?state=` values (default plus four) and see a distinct, complete layout. Tab through the page with the keyboard and see a focus ring on every control.
 
@@ -171,10 +173,10 @@ Goal: three static screens and their states, to look at before any real code. Th
 - Create: `draft/room.html`
 - Modify: `draft/draft.css`, `draft/draft.js`
 
-- [ ] **Step 1:** Build the room screen: a full-bleed placeholder block for the room view, a marker for the interviewer position, a caption strip, a timer, a mic meter, mute and end buttons.
-- [ ] **Step 2:** Add states by `?state=`: `default`, `interviewer-speaking`, `candidate-speaking`, `silence-prompt`, `room-loading` (with a "skip room" button), `room-unavailable` (flat backdrop with notice), `mic-denied`, `provider-error` (with retry), `ending`.
-- [ ] **Step 3:** Add a tiny script that cycles the caption text through a scripted exchange so the owner can feel the pacing. The text is invented.
-- [ ] **Step 4:** Check legibility: captions stay readable over a light and a dark placeholder background.
+- [x] **Step 1:** Build the room screen: a full-bleed placeholder block for the room view, a marker for the interviewer position, a caption strip, a timer, a mic meter, mute and end buttons.
+- [x] **Step 2:** Add states by `?state=`: `default`, `interviewer-speaking`, `candidate-speaking`, `silence-prompt`, `room-loading` (with a "skip room" button), `room-unavailable` (flat backdrop with notice), `mic-denied`, `provider-error` (with retry), `ending`.
+- [x] **Step 3:** Add a tiny script that cycles the caption text through a scripted exchange so the owner can feel the pacing. The text is invented.
+- [x] **Step 4:** Check legibility: captions stay readable over a light and a dark placeholder background.
 
 **Check:** each of the nine states renders and is reachable by URL. The caption strip passes a manual contrast check against both placeholder backgrounds.
 
@@ -184,9 +186,9 @@ Goal: three static screens and their states, to look at before any real code. Th
 - Create: `draft/report.html`, `draft/index.html`
 - Modify: `draft/draft.css`, `draft/draft.js`
 
-- [ ] **Step 1:** Build the report: summary paragraph, delivery numbers row (words per minute, fillers, median answer length, longest pause), then one block per question with strengths, gaps, rubric scores with one-line reasons, a rewrite, and a play button per quoted line.
-- [ ] **Step 2:** Add states: `default`, `generating`, `error` (transcript still readable, retry button), `empty` (no answers), `long`.
-- [ ] **Step 3:** Build `draft/index.html` as a flow map linking to every screen and state, so the owner can click through.
+- [x] **Step 1:** Build the report: summary paragraph, delivery numbers row (words per minute, fillers, median answer length, longest pause), then one block per question with strengths, gaps, rubric scores with one-line reasons, a rewrite, and a play button per quoted line.
+- [x] **Step 2:** Add states: `default`, `generating`, `error` (transcript still readable, retry button), `empty` (no answers), `long`.
+- [x] **Step 3:** Build `draft/index.html` as a flow map linking to every screen and state, so the owner can click through.
 
 **Check:** every state of the report renders. The flow map links to all 19 screen states and no link is dead (open each once).
 
@@ -195,10 +197,10 @@ Goal: three static screens and their states, to look at before any real code. Th
 **Files:**
 - Modify: `draft/unslop-notes.md`, any draft file with findings
 
-- [ ] **Step 1:** Run the `unslop` audit on the finished draft in Chrome and Safari, at 1440 by 900 and 390 by 844. Write findings and fixes in `draft/unslop-notes.md`.
-- [ ] **Step 2:** Fix every finding, or list the reason it stays.
-- [ ] **Step 3:** Serve the draft locally and send the owner the localhost link plus screenshots. If the owner wants a hosted preview, confirm the Vercel team first and apply the first-deploy checks in Global Constraints.
-- [ ] **Step 4:** Record the owner's changes. If the flow changes, update section 3 of the spec in the same pull request.
+- [ ] **Step 1:** Run the `unslop` audit on the finished draft in Chrome and Safari, at 1440 by 900 and 390 by 844. Write findings and fixes in `draft/unslop-notes.md`. *(Open: audit ran in Chrome only, Safari not checked.)*
+- [x] **Step 2:** Fix every finding, or list the reason it stays.
+- [ ] **Step 3:** Serve the draft locally and send the owner the localhost link plus screenshots. If the owner wants a hosted preview, confirm the Vercel team first and apply the first-deploy checks in Global Constraints. *(Open: owner review of the draft.)*
+- [ ] **Step 4:** Record the owner's changes. If the flow changes, update section 3 of the spec in the same pull request. *(Open: owner review of the draft.)*
 
 **Check:** `draft/unslop-notes.md` shows the audit with findings resolved. The owner has seen the draft and replied. Phase 2 does not start until they do.
 
@@ -214,9 +216,9 @@ Goal: a spoken 10-minute interview that is worth repeating, running in a plain b
 
 **Files:** `package.json`, `tsconfig.json`, `vite.config.ts`, `.env.example`, `server/src/index.ts`, `server/src/log.ts`, `app/src/main.tsx`
 
-- [ ] Set up Vite and TypeScript for `app/`, Node and TypeScript for `server/`, vitest for both. Pin versions at install.
-- [ ] `.env.example` lists `QUESTION_BANK_DIR`, `ALLOW_PAID`, provider names and the local endpoint URLs. No secrets.
-- [ ] Add `GET /api/health` and a page that calls it.
+- [x] Set up Vite and TypeScript for `app/`, Node and TypeScript for `server/`, vitest for both. Pin versions at install.
+- [x] `.env.example` lists `QUESTION_BANK_DIR`, `ALLOW_PAID`, provider names and the local endpoint URLs. No secrets.
+- [x] Add `GET /api/health` and a page that calls it.
 
 **Check:** `npm run typecheck && npm test` pass, and the page shows "server ok" in Chrome and Safari.
 
@@ -224,10 +226,10 @@ Goal: a spoken 10-minute interview that is worth repeating, running in a plain b
 
 **Files:** `server/src/banks/parse.ts`, `server/src/banks/parse.test.ts`, `banks/sample-bank.md`
 
-- [ ] Parse headings of the form `### N. "Question text"` into questions. Read `Say`, `Follow-up` and `Guard` lines into `referenceAnswer`, `followUpHints` and `doNotSay`. Strip include directives, bold markers and emoji. Mark entries whose answer line carries the warning emoji as `hasReferenceAnswer: false`.
-- [ ] Write `banks/sample-bank.md` with 12 invented questions in the same shape, including one entry with a missing answer.
-- [ ] Tests: `test_parses_sample_bank`, `test_missing_answer_flag`, `test_strips_include_directives`.
-- [ ] The parser reads from `QUESTION_BANK_DIR` and never copies files.
+- [x] Parse headings of the form `### N. "Question text"` into questions. Read `Say`, `Follow-up` and `Guard` lines into `referenceAnswer`, `followUpHints` and `doNotSay`. Strip include directives, bold markers and emoji. Mark entries whose answer line carries the warning emoji as `hasReferenceAnswer: false`.
+- [x] Write `banks/sample-bank.md` with 12 invented questions in the same shape, including one entry with a missing answer.
+- [x] Tests: `test_parses_sample_bank`, `test_missing_answer_flag`, `test_strips_include_directives`.
+- [x] The parser reads from `QUESTION_BANK_DIR` and never copies files.
 
 **Check:** tests pass. The real-input check: point `QUESTION_BANK_DIR` at the owner's local prep folder, run the parser on the question-bank files there, and print counts per file. Open two files and compare their question counts by eye. This check uses files outside the repo and prints counts only.
 
@@ -235,12 +237,12 @@ Goal: a spoken 10-minute interview that is worth repeating, running in a plain b
 
 **Files:** `server/src/interviewer/engine.ts`, `engine.test.ts`, `prompt.md`, `server/src/providers/llm/{claude,local,fake}.ts`
 
-- [ ] Define `LLMProvider.stream(messages): AsyncIterable<string>`. Implement `fake` (scripted), `local` (llama.cpp OpenAI-compatible endpoint on the home GPU box) and `claude` (API key from `.env`).
-- [ ] `claude` refuses to start unless `ALLOW_PAID=1`. Test: `test_paid_provider_requires_flag`.
-- [ ] Engine state machine: opening, question, follow-up (max 2), next question, closing at the time target. Question order from the bank, no repeats, tag balance if the bank has tags.
-- [ ] `prompt.md` encodes decision D13: one question at a time, follow-ups that quote the candidate, no invented facts, no reveal of reference answers, short spoken sentences, no lists.
-- [ ] Tests with the fake provider: `test_no_repeat_questions`, `test_max_two_followups`, `test_closes_near_target_time`.
-- [ ] Compare `local` and `claude` (once approved) on the same 5 scripted answers and record the follow-ups side by side in `docs/phase-2-notes.md`. `[PAID]` for the `claude` runs.
+- [x] Define `LLMProvider.stream(messages): AsyncIterable<string>`. Implement `fake` (scripted), `local` (llama.cpp OpenAI-compatible endpoint on the home GPU box) and `claude` (API key from `.env`).
+- [x] `claude` refuses to start unless `ALLOW_PAID=1`. Test: `test_paid_provider_requires_flag`.
+- [x] Engine state machine: opening, question, follow-up (max 2), next question, closing at the time target. Question order from the bank, no repeats, tag balance if the bank has tags.
+- [x] `prompt.md` encodes decision D13: one question at a time, follow-ups that quote the candidate, no invented facts, no reveal of reference answers, short spoken sentences, no lists.
+- [x] Tests with the fake provider: `test_no_repeat_questions`, `test_max_two_followups`, `test_closes_near_target_time`.
+- [ ] Compare `local` and `claude` (once approved) on the same 5 scripted answers and record the follow-ups side by side in `docs/phase-2-notes.md`. `[PAID]` for the `claude` runs. *(Open: paid, waits on the owner's go (`ALLOW_PAID`).)*
 
 **Check:** unit tests pass. For the 5 scripted answers, read the follow-ups and mark each responsive or generic (AC-10).
 
@@ -248,9 +250,9 @@ Goal: a spoken 10-minute interview that is worth repeating, running in a plain b
 
 **Files:** `app/src/audio/capture.ts`, `app/src/audio/vad.ts`, `server/src/providers/stt/{whisper,fake}.ts`
 
-- [ ] Capture microphone audio, detect end of speech with a silence window (1.2 s default, setting), and send the chunk to the server.
-- [ ] Run whisper.cpp as a local server (install path to be checked; unverified) and call it from the `whisper` provider. Record time per chunk.
-- [ ] Record 3 fixture clips of the owner reading invented answers, kept in `media/fixtures/` (local) and compare the transcripts by eye.
+- [x] Capture microphone audio, detect end of speech with a silence window (1.2 s default, setting), and send the chunk to the server.
+- [x] Run whisper.cpp as a local server (install path to be checked; unverified) and call it from the `whisper` provider. Record time per chunk.
+- [ ] Record 3 fixture clips of the owner reading invented answers, kept in `media/fixtures/` (local) and compare the transcripts by eye. *(Open: needs the owner's own recordings.)*
 
 **Check:** speak a 20-second answer in Chrome and in Safari and see the transcript in the page within the target gap. If Safari microphone capture fails, record the cause in `docs/phase-2-notes.md`.
 
@@ -258,10 +260,10 @@ Goal: a spoken 10-minute interview that is worth repeating, running in a plain b
 
 **Files:** `server/src/providers/tts/{local,browser,fake}.ts`, `app/src/audio/playback.ts`
 
-- [ ] Implement the browser `speechSynthesis` baseline first so the loop works end to end.
-- [ ] Check one local open-weight voice (Kokoro or Piper): licence, install path, quality, time to first audio for one sentence. Record the results in `docs/phase-2-notes.md`. If it clears the bar, add it as the default provider.
-- [ ] Stream sentence by sentence: the LLM output is cut at sentence ends and each sentence is synthesized as it arrives.
-- [ ] Pre-render the fixed lines (opening, closing, silence prompts) once per voice into `media/tts-cache/`, keyed by a hash of the text. This reuses the idea from the owner's prep tooling, which caches audio segments by content hash. If the owner wants its Gemini-based function used here, check its cost first.
+- [x] Implement the browser `speechSynthesis` baseline first so the loop works end to end.
+- [x] Check one local open-weight voice (Kokoro or Piper): licence, install path, quality, time to first audio for one sentence. Record the results in `docs/phase-2-notes.md`. If it clears the bar, add it as the default provider.
+- [x] Stream sentence by sentence: the LLM output is cut at sentence ends and each sentence is synthesized as it arrives.
+- [x] Pre-render the fixed lines (opening, closing, silence prompts) once per voice into `media/tts-cache/`, keyed by a hash of the text. This reuses the idea from the owner's prep tooling, which caches audio segments by content hash. If the owner wants its Gemini-based function used here, check its cost first.
 
 **Check:** `npm test` passes for the sentence splitter. In the browser, a 3-sentence interviewer reply starts playing before the whole reply has finished generating (watch the log timestamps).
 
@@ -269,11 +271,11 @@ Goal: a spoken 10-minute interview that is worth repeating, running in a plain b
 
 **Files:** `server/src/session.ts`, `app/src/screens/Room.tsx` (voice-only version), `server/src/log.ts`
 
-- [ ] Wire capture, STT, engine, TTS and playback into one loop.
-- [ ] Barge-in: detect candidate speech during playback, stop playback, mark the turn `interrupted`. Test: `test_barge_in_stops_playback`.
-- [ ] Silence: prompt after 8 s, offer to move on after 12 s more (settings). Test: `test_silence_prompts`.
-- [ ] Write `sessions/<id>/session.json` and per-turn audio with the latency fields from the spec's `Turn` type.
-- [ ] Add a small script `scripts/latency-table.ts` that reads a session log and prints median and p95 for the gap.
+- [x] Wire capture, STT, engine, TTS and playback into one loop.
+- [x] Barge-in: detect candidate speech during playback, stop playback, mark the turn `interrupted`. Test: `test_barge_in_stops_playback`.
+- [x] Silence: prompt after 8 s, offer to move on after 12 s more (settings). Test: `test_silence_prompts`.
+- [x] Write `sessions/<id>/session.json` and per-turn audio with the latency fields from the spec's `Turn` type.
+- [x] Add a small script `scripts/latency-table.ts` that reads a session log and prints median and p95 for the gap.
 
 **Check:** run a 3-minute session in Chrome and Safari. The latency script prints a table. Interrupt the interviewer once on purpose and see `interrupted: true` in the log with the stop time under 500 ms.
 
@@ -281,10 +283,10 @@ Goal: a spoken 10-minute interview that is worth repeating, running in a plain b
 
 **Files:** `docs/phase-2-notes.md`
 
-- [ ] Run the spec's one real-input test in voice-only mode: 10 minutes, the owner's real bank, recorded and kept local.
-- [ ] Fill the latency table, the follow-up review, and the invented-fact review (AC-6 to AC-11).
-- [ ] Replace the initial targets in the spec with measured values.
-- [ ] Ask the owner: is this worth doing again without a room? If the answer is no, fix the loop before phase 3.
+- [ ] Run the spec's one real-input test in voice-only mode: 10 minutes, the owner's real bank, recorded and kept local. *(Open: needs the owner at a microphone; a scripted stand-in ran instead, see decision 7 in `docs/decisions-2026-11-21.md`.)*
+- [ ] Fill the latency table, the follow-up review, and the invented-fact review (AC-6 to AC-11). *(Open: needs the owner at a microphone; a scripted stand-in ran instead, see decision 7 in `docs/decisions-2026-11-21.md`.)*
+- [ ] Replace the initial targets in the spec with measured values. *(Open: needs the owner at a microphone; a scripted stand-in ran instead, see decision 7 in `docs/decisions-2026-11-21.md`.)*
+- [ ] Ask the owner: is this worth doing again without a room? If the answer is no, fix the loop before phase 3. *(Open: needs the owner at a microphone; a scripted stand-in ran instead, see decision 7 in `docs/decisions-2026-11-21.md`.)*
 
 **Check:** `docs/phase-2-notes.md` holds the table, the review marks and the owner's answer. Phase 3 starts only after this gate.
 
@@ -298,9 +300,9 @@ Goal: the same session, now in the scene, with the interviewer's voice coming fr
 
 **Files:** `app/src/room/loadScene.ts`, `app/src/room/seatCamera.ts`, `app/src/room/RoomView.ts`, `rooms/interview-office.json`
 
-- [ ] Move the phase 0 viewer into a module that takes a `Room` record and a canvas.
-- [ ] `rooms/interview-office.json` holds metadata and the seat position, with `splatPath` pointing at `media/rooms/...`.
-- [ ] Load progress reporting for the loading state.
+- [x] Move the phase 0 viewer into a module that takes a `Room` record and a canvas.
+- [x] `rooms/interview-office.json` holds metadata and the seat position, with `splatPath` pointing at `media/rooms/...`.
+- [x] Load progress reporting for the loading state.
 
 **Check:** the room appears inside the Room screen in Chrome and Safari at the measured load time from phase 0, within 20 percent.
 
@@ -308,8 +310,8 @@ Goal: the same session, now in the scene, with the interviewer's voice coming fr
 
 **Files:** `app/src/room/spatialAudio.ts`, `app/src/room/marker.ts`
 
-- [ ] Route interviewer audio through a Web Audio panner at the interviewer anchor.
-- [ ] Add the marker (a name card or soft light) that pulses with the voice level.
+- [x] Route interviewer audio through a Web Audio panner at the interviewer anchor.
+- [x] Add the marker (a name card or soft light) that pulses with the voice level.
 
 **Check:** with headphones, a spoken line comes from the anchor's side, and turning the view changes the apparent direction (AC-5).
 
@@ -317,8 +319,8 @@ Goal: the same session, now in the scene, with the interviewer's voice coming fr
 
 **Files:** `app/src/room/fallback.ts`, `app/src/screens/Room.tsx`
 
-- [ ] On any scene load failure, or a "skip room" press, show the flat backdrop and a notice.
-- [ ] Below 700 px width, use the flat backdrop by default.
+- [x] On any scene load failure, or a "skip room" press, show the flat backdrop and a notice.
+- [x] Below 700 px width, use the flat backdrop by default.
 
 **Check:** rename the splat file, start a session, see the notice, and finish a 2-minute session (AC-4). Test: `test_room_failure_does_not_block_session`.
 
@@ -326,9 +328,9 @@ Goal: the same session, now in the scene, with the interviewer's voice coming fr
 
 **Files:** `app/src/screens/Room.tsx`, `app/src/styles/room.css`
 
-- [ ] Implement every Room state from the spec's checklist, using the phase 1 draft as the reference.
-- [ ] Run the `unslop` audit before and after.
-- [ ] Debug overlay for fps and gap times behind a keyboard shortcut.
+- [x] Implement every Room state from the spec's checklist, using the phase 1 draft as the reference.
+- [x] Run the `unslop` audit before and after.
+- [x] Debug overlay for fps and gap times behind a keyboard shortcut.
 
 **Check:** screenshots of each state in Chrome and Safari at 1440 by 900 and 390 by 844, compared with the draft screenshots. The audit notes are attached to the pull request.
 
@@ -336,9 +338,9 @@ Goal: the same session, now in the scene, with the interviewer's voice coming fr
 
 **Files:** `rooms/panel-room.json`, `rooms/video-call.json`, `spike/prompts/*.md`
 
-- [ ] Generate a panel room and a video-call corner in Marble. `[PAID]` if the free generations are used up.
-- [ ] Panel room: two interviewer voices alternate, each with its own anchor and voice id.
-- [ ] Video-call corner: a screen-shaped plane faces the seat and carries the interviewer marker.
+- [ ] Generate a panel room and a video-call corner in Marble. `[PAID]` if the free generations are used up. *(Open: optional; needs Marble rooms.)*
+- [ ] Panel room: two interviewer voices alternate, each with its own anchor and voice id. *(Open: optional; needs Marble rooms.)*
+- [ ] Video-call corner: a screen-shaped plane faces the seat and carries the interviewer marker. *(Open: optional; needs Marble rooms.)*
 
 **Check:** each room loads and the voice comes from its anchor. A panel session shows both voices in one 5-minute run.
 
@@ -346,9 +348,9 @@ Goal: the same session, now in the scene, with the interviewer's voice coming fr
 
 **Files:** `docs/phase-3-notes.md`
 
-- [ ] Repeat the spec's real-input test inside the room.
-- [ ] Compare the gap numbers with phase 2. If the room costs more than 20 percent of frame rate headroom or slows audio, note it and decide what to cut.
-- [ ] Ask the owner whether the room changes how the practice feels.
+- [ ] Repeat the spec's real-input test inside the room. *(Open: needs the owner and a real Marble room.)*
+- [ ] Compare the gap numbers with phase 2. If the room costs more than 20 percent of frame rate headroom or slows audio, note it and decide what to cut. *(Open: needs the owner and a real Marble room.)*
+- [ ] Ask the owner whether the room changes how the practice feels. *(Open: needs the owner and a real Marble room.)*
 
 **Check:** `docs/phase-3-notes.md` has the comparison and the owner's answer.
 
@@ -362,8 +364,8 @@ Goal: a report whose every claim points to a quoted line. Expand after phase 2, 
 
 **Files:** `server/src/feedback/metrics.ts`, `metrics.test.ts`, `fixtures/transcripts/two-minute.json`
 
-- [ ] Pure functions for words per minute, filler count (a configurable list), median answer length, longest pause, interrupted count.
-- [ ] Hand-count the 2-minute invented fixture and store the expected values in the test.
+- [x] Pure functions for words per minute, filler count (a configurable list), median answer length, longest pause, interrupted count.
+- [x] Hand-count the 2-minute invented fixture and store the expected values in the test.
 
 **Check:** `test_metrics_match_hand_count` passes (AC-15).
 
@@ -371,10 +373,10 @@ Goal: a report whose every claim points to a quoted line. Expand after phase 2, 
 
 **Files:** `server/src/feedback/prompt.md`, `rubric.md`, `server/src/feedback/run.ts`
 
-- [ ] Write the rubric (structure, specificity, relevance, concision, each 1 to 4 with one sentence per level).
-- [ ] The prompt asks for JSON in the `FeedbackReport` shape and requires a turn index and an exact quote for every note.
-- [ ] Skip the rewrite for questions with `hasReferenceAnswer: false`; the rewrite uses the candidate's own facts only.
-- [ ] Run with the local model first, then the Claude provider once approved. `[PAID]`
+- [x] Write the rubric (structure, specificity, relevance, concision, each 1 to 4 with one sentence per level).
+- [x] The prompt asks for JSON in the `FeedbackReport` shape and requires a turn index and an exact quote for every note.
+- [x] Skip the rewrite for questions with `hasReferenceAnswer: false`; the rewrite uses the candidate's own facts only.
+- [ ] Run with the local model first, then the Claude provider once approved. `[PAID]` *(Open: local model done; the Claude run is paid and waits on the owner.)*
 
 **Check:** run on the fixture transcript and get valid JSON that passes schema validation.
 
@@ -382,9 +384,9 @@ Goal: a report whose every claim points to a quoted line. Expand after phase 2, 
 
 **Files:** `server/src/feedback/verifyQuotes.ts`, `verifyQuotes.test.ts`
 
-- [ ] Check that each quote appears in the text of the cited turn after whitespace normalization.
-- [ ] On failure, regenerate once, then show the report with a warning on the failing notes.
-- [ ] Tests: `test_verify_quotes_accepts_real_quote`, `test_verify_quotes_rejects_fabricated_quote`.
+- [x] Check that each quote appears in the text of the cited turn after whitespace normalization.
+- [x] On failure, regenerate once, then show the report with a warning on the failing notes.
+- [x] Tests: `test_verify_quotes_accepts_real_quote`, `test_verify_quotes_rejects_fabricated_quote`.
 
 **Check:** tests pass. Hand-edit one quote in a fixture report and see the verifier flag it.
 
@@ -392,9 +394,9 @@ Goal: a report whose every claim points to a quoted line. Expand after phase 2, 
 
 **Files:** `app/src/screens/Report.tsx`, `app/src/styles/report.css`
 
-- [ ] Build the report from the phase 1 draft: summary, delivery row, per-question blocks, rewrite, per-quote audio playback.
-- [ ] Implement every state in the spec's checklist.
-- [ ] Run the `unslop` audit before and after.
+- [x] Build the report from the phase 1 draft: summary, delivery row, per-question blocks, rewrite, per-quote audio playback.
+- [x] Implement every state in the spec's checklist.
+- [x] Run the `unslop` audit before and after.
 
 **Check:** screenshots of each state in Chrome and Safari match the draft's layout. Clicking a quote's play button plays that turn's audio.
 
@@ -402,9 +404,9 @@ Goal: a report whose every claim points to a quoted line. Expand after phase 2, 
 
 **Files:** `docs/phase-4-notes.md`
 
-- [ ] Generate the report for the real-input session.
-- [ ] The owner reads it and marks each note as accurate, inaccurate, or true but unhelpful.
-- [ ] Record the counts and the owner's answer to: did the report say something true that you had not noticed?
+- [ ] Generate the report for the real-input session. *(Open: needs the owner's real-input session.)*
+- [ ] The owner reads it and marks each note as accurate, inaccurate, or true but unhelpful. *(Open: needs the owner's real-input session.)*
+- [ ] Record the counts and the owner's answer to: did the report say something true that you had not noticed? *(Open: needs the owner's real-input session.)*
 
 **Check:** `docs/phase-4-notes.md` has the counts. A rate of 8 in 10 accurate notes is the initial target. Below it, revise the prompt and rubric and rerun.
 
@@ -418,9 +420,9 @@ Goal: sit in the room in a headset. Start only after phases 3 and 4 and only if 
 
 **Files:** `docs/quest-notes.md`
 
-- [ ] Try Marble's own VR link for the exported world in the Quest browser. The World Labs FAQ describes a "Copy VR link" button and a VR icon. This gives a zero-code look at the room in the headset.
-- [ ] Read the Spark documentation and issue tracker for WebXR support (unverified).
-- [ ] Note whether WebXR needs a secure context on the local network (HTTPS or `adb reverse` to localhost) and how the Quest browser handles microphone permission (both unverified).
+- [ ] Try Marble's own VR link for the exported world in the Quest browser. The World Labs FAQ describes a "Copy VR link" button and a VR icon. This gives a zero-code look at the room in the headset. *(Open: needs a Marble export and a Quest 3.)*
+- [x] Read the Spark documentation and issue tracker for WebXR support (unverified).
+- [x] Note whether WebXR needs a secure context on the local network (HTTPS or `adb reverse` to localhost) and how the Quest browser handles microphone permission (both unverified).
 
 **Check:** `docs/quest-notes.md` answers each of the three questions with a source or "tested on the headset".
 
@@ -428,8 +430,8 @@ Goal: sit in the room in a headset. Start only after phases 3 and 4 and only if 
 
 **Files:** `app/src/room/xr.ts`, `app/src/screens/Room.tsx`
 
-- [ ] Add an "Enter VR" button using three.js WebXR support, seated reference space, no locomotion.
-- [ ] Keep the interviewer panner at its anchor and the seat at head height.
+- [x] Add an "Enter VR" button using three.js WebXR support, seated reference space, no locomotion. *(Written; untested on a headset.)*
+- [x] Keep the interviewer panner at its anchor and the seat at head height. *(Written; untested on a headset.)*
 
 **Check:** on the headset, the room appears at human scale from the seat and the interviewer voice comes from the anchor.
 
@@ -437,8 +439,8 @@ Goal: sit in the room in a headset. Start only after phases 3 and 4 and only if 
 
 **Files:** `docs/quest-notes.md`
 
-- [ ] Run a 5-minute session in the headset. Record frame rate feel, comfort, microphone behavior, captions legibility.
-- [ ] Decide on caption placement in XR (a panel anchored below the interviewer).
+- [ ] Run a 5-minute session in the headset. Record frame rate feel, comfort, microphone behavior, captions legibility. *(Open: needs a Quest 3.)*
+- [ ] Decide on caption placement in XR (a panel anchored below the interviewer). *(Open: needs a Quest 3.)*
 
 **Check:** `docs/quest-notes.md` has the session results and a go or no-go for further XR work.
 
