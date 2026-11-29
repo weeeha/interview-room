@@ -41,6 +41,7 @@ function harness(opts: {
   llm?: ReturnType<typeof createFakeLLM>;
   profile?: typeof NEUTRAL;
   roleContext?: string;
+  speakerCount?: number;
 }) {
   let t = 0;
   const llm = opts.llm ?? createFakeLLM();
@@ -51,6 +52,7 @@ function harness(opts: {
     roleContext: opts.roleContext,
     llm,
     now: () => t,
+    ...(opts.speakerCount ? { speakerCount: opts.speakerCount } : {}),
   });
   const log: EngineSentence[] = [];
   const followupTurns: string[] = [];
@@ -79,6 +81,73 @@ async function runSession(h: ReturnType<typeof harness>, answerSec: number) {
 }
 
 describe("interviewer engine", () => {
+  it("test_panel_speakers_take_turns_by_question", async () => {
+    const h = harness({ bank: bank(8), speakerCount: 2 });
+    await runSession(h, 40);
+    const opening = h.log.filter((s) => s.kind === "opening");
+    const closing = h.log.filter((s) => s.kind === "closing");
+    expect(opening.length).toBeGreaterThan(0);
+    expect(closing.length).toBeGreaterThan(0);
+    expect(opening.every((s) => s.speaker === 0)).toBe(true);
+    expect(closing.every((s) => s.speaker === 0)).toBe(true);
+    const asked = h.log.filter((s) => s.kind === "question");
+    expect(asked.length).toBeGreaterThanOrEqual(4);
+    asked.forEach((s, i) => expect(s.speaker).toBe(i % 2));
+    const followups = h.log.filter((s) => s.kind === "followup");
+    expect(followups.length).toBeGreaterThan(0);
+    for (const f of followups) {
+      const owner = asked.find((s) => s.questionId === f.questionId);
+      expect(f.speaker).toBe(owner?.speaker);
+    }
+  });
+
+  it("test_panel_opening_line_is_used_with_two_speakers", async () => {
+    const h = harness({ speakerCount: 2 });
+    const out = await h.send({ kind: "start" });
+    expect(out.filter((s) => s.kind === "opening").map((s) => s.text).join(" ")).toBe(NEUTRAL_LINES.panelOpening);
+  });
+
+  it("test_silence_lines_come_from_the_current_questions_speaker", async () => {
+    const h = harness({ speakerCount: 2, llm: createFakeLLM(["[NEXT]"]) });
+    await h.send({ kind: "start" });
+    const moved = await h.send({ kind: "answer", text: "A complete answer." }, 10);
+    expect(moved.find((s) => s.kind === "question")?.speaker).toBe(1);
+    const p = await h.send({ kind: "silence_prompt" }, 8);
+    expect(p.map((s) => s.speaker)).toEqual([1]);
+  });
+
+  it("test_every_turn_has_one_speaker", async () => {
+    const h = harness({ bank: bank(8), speakerCount: 2 });
+    const turns: EngineSentence[][] = [await h.send({ kind: "start" })];
+    for (let i = 0; i < 60 && !h.engine.isClosed(); i++) turns.push(await h.send({ kind: "answer", text: "I led the migration and it took three weeks." }, 40));
+    expect(turns.length).toBeGreaterThan(4);
+    for (const t of turns) expect(new Set(t.map((s) => s.speaker)).size).toBeLessThanOrEqual(1);
+  });
+
+  it("test_upcoming_speaker_is_the_next_questions_speaker", async () => {
+    const h = harness({ bank: bank(8), speakerCount: 2 });
+    expect(h.engine.upcomingSpeaker()).toBe(0);
+    await h.send({ kind: "start" });
+    let checked = 0;
+    for (let i = 0; i < 40 && !h.engine.isClosed(); i++) {
+      const expected = h.engine.upcomingSpeaker();
+      const out = await h.send({ kind: "answer", text: "I led the migration and it took three weeks." }, 40);
+      const asked = out.find((s) => s.kind === "question");
+      if (asked) {
+        expect(asked.speaker).toBe(expected);
+        checked++;
+      }
+    }
+    expect(checked).toBeGreaterThan(1);
+  });
+
+  it("test_one_speaker_sentences_have_no_speaker_field", async () => {
+    const h = harness({});
+    const out = await h.send({ kind: "start" });
+    for (const s of out) expect("speaker" in s).toBe(false);
+    expect(h.engine.upcomingSpeaker()).toBe(0);
+  });
+
   it("test_no_repeat_questions", async () => {
     const h = harness({ bank: bank(8) });
     await runSession(h, 40);
