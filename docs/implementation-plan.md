@@ -339,7 +339,7 @@ Goal: the same session, now in the scene, with the interviewer's voice coming fr
 **Files:** `rooms/panel-room.json`, `rooms/video-call.json`, `spike/prompts/*.md`
 
 - [ ] Generate a panel room and a video-call corner in Marble. `[PAID]` if the free generations are used up. *(Open: optional; needs Marble rooms.)*
-- [ ] Panel room: two interviewer voices alternate, each with its own anchor and voice id. *(Open: optional; needs Marble rooms.)*
+- [x] Panel room: two interviewer voices alternate, each with its own anchor and voice id. *(Built 2026-11-29 on the flat backdrop and the sample splat, see `docs/panel-room-spec.md` and `docs/phase-3-notes.md`. The anchor positions in `rooms/panel-room.json` are placeholders until a real Marble panel room exists.)*
 - [ ] Video-call corner: a screen-shaped plane faces the seat and carries the interviewer marker. *(Open: optional; needs Marble rooms.)*
 
 **Check:** each room loads and the voice comes from its anchor. A panel session shows both voices in one 5-minute run.

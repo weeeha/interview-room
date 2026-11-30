@@ -3,7 +3,8 @@
 // the microphone, drives the app over the DevTools protocol, and prints what happened.
 // Needs `npm run dev` running and the model services up. Chrome is muted, so nothing is audible.
 // Usage: node scripts/e2e-fake-mic.mjs [--app http://localhost:8940] [--minutes 5] [--turns 4] [--max-sec 240] [--query 'splat=<url>']
-//   [--answers 4] [--gap-sec 14] [--lead-sec 6] [--no-worklet]
+//   [--answers 4] [--gap-sec 14] [--lead-sec 6] [--no-worklet] [--room panel-room]
+// --room picks that room on the setup screen (its radio value is the room id) instead of the first one.
 // --no-worklet hides AudioWorklet from the page, so capture takes its ScriptProcessor fallback.
 // --answers N makes the fake microphone play N invented answers (cycling through 14 texts), each followed by --gap-sec seconds of
 // silence, after --lead-sec seconds of silence. A short gap makes the next answer overlap the interviewer's reply (barge-in runs),
@@ -27,6 +28,7 @@ const WANT_TURNS = Number(arg("turns", "4"));
 const MAX_SEC = Number(arg("max-sec", "240"));
 const EXTRA_QUERY = arg("query", "");
 const N_ANSWERS = Number(arg("answers", "4"));
+const ROOM = arg("room", "");
 const GAP_SEC = Number(arg("gap-sec", "14"));
 const LEAD_SEC = Number(arg("lead-sec", "6"));
 const NO_WORKLET = process.argv.includes("--no-worklet");
@@ -224,6 +226,10 @@ async function main() {
 
   await waitFor(() => cdp.eval(`!!document.querySelector('#bank') && !document.querySelector('#bank').disabled`), "the setup screen", 15000);
   await cdp.eval(`(() => { const r = [...document.querySelectorAll('input[name=length]')].find(x => x.value === '${LENGTH_MIN}'); r.click(); })()`);
+  if (ROOM) {
+    const picked = await cdp.eval(`(() => { const r = document.querySelector('input[name=room][value=${JSON.stringify(ROOM)}]'); if (!r) return false; r.click(); return true; })()`);
+    if (!picked) throw new Error(`room ${ROOM} is not on the setup screen`);
+  }
   await sleep(300);
   if (!(await click("Start session"))) throw new Error("Start session button not clickable");
   await waitFor(() => cdp.eval(`location.pathname.startsWith('/session/')`), "the room route", 10000);
@@ -261,6 +267,8 @@ async function main() {
     const cand = session.turns.filter((t) => t.role === "candidate").length;
     const sec = Math.round((Date.now() - t0) / 1000);
     const debugLine = await cdp.eval(`(document.querySelector('.status')?.textContent ?? '') + ' | ' + (document.querySelector('[data-debug]')?.textContent ?? '') + ' | maxRms ' + (window.__e2e.maxRms ?? '?') + ' | meter ' + (document.querySelector('.meter')?.dataset.level ?? '?') + ' | playing ' + (window.__room?.playback.isPlaying() ?? '?') + ' speak ' + window.__e2e.speak + ' ' + JSON.stringify(window.__room?.loop.internals())`).catch(() => "");
+    const who = await cdp.eval(`document.querySelector('.cap-who')?.textContent ?? ''`).catch(() => "");
+    if (who) out.captionLabels = [...new Set([...(out.captionLabels ?? []), who])];
     console.log(`t+${sec}s candidate turns ${cand}, interviewer turns ${session.turns.filter((t) => t.role === "interviewer").length} | ${debugLine}`);
     if (cand >= WANT_TURNS || sec > MAX_SEC) break;
     await sleep(5000);
@@ -296,6 +304,7 @@ console.log(`status: ${out.status}`);
 console.log(`chrome: ${out.chromeVersion}`);
 console.log(`capture path: ${JSON.stringify(out.page ?? {})}`);
 console.log(`room: ${JSON.stringify(out.room ?? {})}`);
+console.log(`room id picked: ${ROOM || "(first on the setup screen)"}, caption labels seen: ${JSON.stringify(out.captionLabels ?? [])}`);
 console.log(`candidate turns: ${turns.filter((t) => t.role === "candidate").length}`);
 console.log(`gap values (ms): ${JSON.stringify(gaps)} median ${sorted.length ? sorted[Math.floor(sorted.length / 2)] : "none"}`);
 console.log(`interrupted turns: ${JSON.stringify(turns.filter((t) => t.interrupted))}`);
