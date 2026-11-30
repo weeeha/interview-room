@@ -592,6 +592,11 @@ export function createSessionService(opts: SessionServiceOptions) {
         closing: engine.isClosed(),
         latency: { sttMs: sttMs ?? 0, llmFirstTokenMs: entry.timing.first ?? 0 },
       });
+      // A new question changes the system prompt, so let the model evaluate it while the candidate answers.
+      const warm = t.kind === "question" ? engine.warmMessages() : undefined;
+      if (warm && providers.llm.warm) {
+        providers.llm.warm(warm).catch((e) => log.warn(`model warm-up failed: ${errMsg(e)}`));
+      }
       // Render the next bank question while the candidate answers, so moving on costs a cache read.
       const upcoming = engine.upcomingQuestion();
       if (upcoming && providers.tts.prepare) {

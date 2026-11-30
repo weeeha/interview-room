@@ -55,7 +55,7 @@ type Load = { state: "loading" } | { state: "error"; message: string } | { state
 function formatDate(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  return d.toLocaleDateString("en-US", { month: "short", day: "numeric" }); // same format as the report header
 }
 
 function providerNote(h: Health | null): string {

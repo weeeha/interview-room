@@ -6,6 +6,7 @@ import { endSession, getHealth, getRooms, getSession, streamTurn, transcribeAhea
 import { MicError, startCapture, type CaptureHandle } from "../audio/capture.ts";
 import { createPlayback, type Playback } from "../audio/playback.ts";
 import { createLoop, type Loop, type LoopSnapshot } from "../session/loop.ts";
+import { END_KEY_WINDOW_MS, endKeyAction } from "../session/endKey.ts";
 import {
   createBackdrop,
   UNAVAILABLE_NOTICE,
@@ -416,6 +417,19 @@ export function Room() {
     if (next) setLevel(0);
   }, []);
 
+  // E arms the End button and a second E ends, so one stray key cannot end the interview.
+  const endButton = useRef<HTMLButtonElement | null>(null);
+  const endArmedAt = useRef<number | undefined>(undefined);
+  const [endArmed, setEndArmed] = useState(false);
+  useEffect(() => {
+    if (!endArmed) return;
+    const t = window.setTimeout(() => {
+      endArmedAt.current = undefined;
+      setEndArmed(false);
+    }, END_KEY_WINDOW_MS);
+    return () => window.clearTimeout(t);
+  }, [endArmed]);
+
   const endNow = useCallback(async () => {
     if (loopRef.current) {
       await loopRef.current.end();
@@ -435,7 +449,18 @@ export function Room() {
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
       if (e.key === "m" || e.key === "M") toggleMute();
-      else if (e.key === "e" || e.key === "E") void endNow();
+      else if (e.key === "e" || e.key === "E") {
+        const act = endKeyAction({ now: performance.now(), armedAt: endArmedAt.current, disabled: !!endButton.current?.disabled });
+        if (act === "end") {
+          endArmedAt.current = undefined;
+          setEndArmed(false);
+          void endNow();
+        } else if (act === "arm") {
+          endArmedAt.current = performance.now();
+          setEndArmed(true);
+          endButton.current?.focus();
+        }
+      }
       else if (e.key === "d" || e.key === "D") setDebugOn((v) => !v);
     };
     window.addEventListener("keydown", onKey);
@@ -647,18 +672,30 @@ export function Room() {
               <span>{muted ? "Unmute" : "Mute"}</span>
               <kbd aria-hidden="true">M</kbd>
             </button>
-            <button type="button" className="btn" onClick={() => void endNow()} disabled={ending || gate.kind === "loading"}>
+            <button
+              type="button"
+              className="btn"
+              ref={endButton}
+              onClick={() => void endNow()}
+              disabled={ending || gate.kind === "loading"}
+              aria-describedby={endArmed ? "end-armed" : undefined}
+            >
               End session<kbd aria-hidden="true">E</kbd>
             </button>
           </div>
         </div>
+        {endArmed && (
+          <p className="note" role="status" id="end-armed">
+            Press E again to end the session.
+          </p>
+        )}
         {vrError && (
           <p className="note" role="status" data-vr-error>
             Could not enter VR: {vrError}
           </p>
         )}
         <p className="note shortcuts">
-          Keyboard: press M to mute or unmute, E to end the session, D for the debug panel
+          Keyboard: press M to mute or unmute, E twice to end the session, D for the debug panel
           {shown.mode === "room" && shown.ready ? ", the arrow keys to turn the view" : ""}. No feedback is shown during the interview.
         </p>
         {debug && (

@@ -51,6 +51,16 @@ export function deliveryRows(d: Report["delivery"]): Array<{ label: string; valu
 
 export const speaker = (t: Pick<Turn, "role">): string => (t.role === "candidate" ? "You" : "Interviewer");
 
+/**
+ * What to show for a turn with no text. An interrupted interviewer turn is empty when the candidate spoke
+ * over it before its first word was heard, so "no speech recognised" would blame the wrong side.
+ */
+export function emptyTurnNote(t: Pick<Turn, "role" | "interrupted">, form: "short" | "sentence"): string {
+  if (t.role === "interviewer" && t.interrupted) return form === "short" ? "stopped before the first word" : "The interviewer was stopped before the first word.";
+  if (t.role === "interviewer") return form === "short" ? "no text was saved for this turn" : "No text was saved for this turn.";
+  return form === "short" ? "no speech recognised" : "No speech was recognised in this turn.";
+}
+
 /** File name of the saved audio for a turn, or undefined when none was saved. */
 export function audioFile(turn: Turn | undefined): string | undefined {
   const path = turn?.audioPath;
@@ -116,7 +126,7 @@ export function transcriptMarkdown(session: Session, report: Report | undefined,
     if (report.nextDrill.length > 0) out.push("## Next drill", "", ...report.nextDrill.map((d, i) => `${i + 1}. ${d}`), "");
   }
   out.push("## Transcript", "");
-  for (const t of session.turns) out.push(`**${speaker(t)}, turn ${t.index}:** ${t.text.trim() || "(no speech recognised)"}`, "");
+  for (const t of session.turns) out.push(`**${speaker(t)}, turn ${t.index}:** ${t.text.trim() || `(${emptyTurnNote(t, "short")})`}`, "");
   return out.join("\n").replace(/\n{3,}/g, "\n\n").trimEnd() + "\n";
 }
 

@@ -102,6 +102,30 @@ describe("interviewer engine", () => {
     expect(h.engine.upcomingQuestion()).toBeUndefined();
   });
 
+  it("test_warm_messages_are_a_prefix_of_the_next_follow_up", async () => {
+    const llm = createFakeLLM();
+    const h = harness({ bank: bank(8), llm });
+    expect(h.engine.warmMessages()).toBeUndefined(); // nothing asked yet
+    await h.send({ kind: "start" });
+    const warm = h.engine.warmMessages();
+    expect(warm).toBeDefined();
+    await h.send({ kind: "answer", text: "I led the migration and it took three weeks." }, 30);
+    const real = llm.calls[llm.calls.length - 1]!;
+    expect(warm![0]).toEqual(real[0]); // same system prompt, so llama-server reuses all of it
+    expect(warm![1]!.role).toBe("user");
+    expect(real[1]!.content.startsWith(warm![1]!.content)).toBe(true);
+    expect(warm![1]!.content).toContain(q(1).text);
+    expect(warm![1]!.content).not.toContain("Candidate:");
+  });
+
+  it("test_no_warm_messages_after_closing", async () => {
+    const h = harness({ bank: bank(1), target: 60 });
+    await h.send({ kind: "start" });
+    for (let i = 0; i < 10 && !h.engine.isClosed(); i++) await h.send({ kind: "answer", text: "Done." }, 60);
+    expect(h.engine.isClosed()).toBe(true);
+    expect(h.engine.warmMessages()).toBeUndefined();
+  });
+
   it("test_max_two_followups", async () => {
     const h = harness({ bank: bank(8), target: 3000 });
     await runSession(h, 5);
