@@ -1,0 +1,15 @@
+{
+  "id": "panel-room",
+  "label": "Panel room",
+  "kind": "panel",
+  "description": "A long table, two interviewers.",
+  "splatPath": "media/rooms/panel-room/room.spz",
+  "sourcePrompt": "A quiet meeting room seen from a single chair at the near end of a long rectangular table. Two empty chairs on the far side of the table, spaced apart, facing the seat. A large window with soft daylight on the right, a plain blank wall behind the far chairs, a closed door on the left wall, neutral carpet, no people, no readable text.",
+  "coordinateConvention": "marble_raw_opencv",
+  "seat": { "position": [0, 1.2, 0], "yawDeg": 0, "lookLimitDeg": 70 },
+  "interviewerAnchors": [
+    { "position": [-0.8, 1.2, -2], "label": "Interviewer on the left" },
+    { "position": [0.8, 1.2, -2], "label": "Interviewer on the right" }
+  ],
+  "note": "Unmeasured placeholder values. The seat and anchor positions have not been taken from a real splat yet, and the splat file is not in the repo (media/ is git-ignored)."
+}

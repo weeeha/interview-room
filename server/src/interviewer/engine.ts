@@ -10,7 +10,8 @@ export type EngineEvent =
   | { kind: "silence_prompt" }
   | { kind: "silence_offer_next" };
 
-export type EngineSentence = { text: string; kind: Turn["kind"]; questionId?: string };
+/** `speaker` is set only in a panel session (speakerCount above 1): 0 or 1, by bank question. */
+export type EngineSentence = { text: string; kind: Turn["kind"]; questionId?: string; speaker?: number };
 
 export type EngineOptions = {
   bank: QuestionBank;
@@ -20,6 +21,8 @@ export type EngineOptions = {
   llm: LLMProvider;
   /** Milliseconds since the session started. */
   now: () => number;
+  /** Interviewers taking turns by bank question. Default 1. */
+  speakerCount?: number;
 };
 
 export type Engine = {
@@ -36,6 +39,8 @@ export type Engine = {
    * so the model can evaluate them while the candidate answers. Undefined when no question is open.
    */
   warmMessages(): ChatMessage[] | undefined;
+  /** The interviewer who will ask the question upcomingQuestion() names. Always 0 with one interviewer. */
+  upcomingSpeaker(): number;
 };
 
 /** The closing line is delivered at a turn boundary once this much of the target is left. */
@@ -114,6 +119,7 @@ function sanitize(sentence: string): string {
 export function createEngine(opts: EngineOptions): Engine {
   const { bank, profile, llm, now } = opts;
   const lines = linesFor(profile);
+  const speakers = Math.max(1, Math.floor(opts.speakerCount ?? 1));
   const byId = new Map(bank.questions.map((qn) => [qn.id, qn]));
   const closeAtMs = Math.max(0, opts.targetDurationSec - CLOSING_LEAD_SEC) * 1000;
   // Time one question may take before follow-ups stop, so the bank questions fit the session.
@@ -139,9 +145,19 @@ export function createEngine(opts: EngineOptions): Engine {
 
   const current = (): Question | undefined => (st.currentId ? byId.get(st.currentId) : undefined);
 
+  /** Opening and closing belong to the first interviewer; every other line to whoever asked its question. */
+  function speakerOf(kind: Turn["kind"], questionId?: string): number {
+    if (kind === "opening" || kind === "closing") return 0;
+    const id = questionId ?? st.currentId;
+    const n = id ? st.usedIds.indexOf(id) : -1;
+    return n < 0 ? 0 : n % speakers;
+  }
+
   function say(text: string, kind: Turn["kind"], questionId?: string): EngineSentence {
     st.transcript.push({ role: "interviewer", text, kind });
-    return questionId ? { text, kind, questionId } : { text, kind };
+    const out: EngineSentence = questionId ? { text, kind, questionId } : { text, kind };
+    if (speakers > 1) out.speaker = speakerOf(kind, questionId);
+    return out;
   }
 
   function timeUp(): boolean {
@@ -311,7 +327,7 @@ export function createEngine(opts: EngineOptions): Engine {
       case "start":
         if (st.started) return;
         st.started = true;
-        for (const s of splitSentences(lines.opening)) yield say(s, "opening");
+        for (const s of splitSentences(speakers > 1 ? lines.panelOpening : lines.opening)) yield say(s, "opening");
         yield* askNext();
         return;
       case "answer":
@@ -343,6 +359,7 @@ export function createEngine(opts: EngineOptions): Engine {
   return {
     next: (event, o) => run(event, o?.signal),
     upcomingQuestion: () => (st.closed ? undefined : pickNext()?.text),
+    upcomingSpeaker: () => st.usedIds.length % speakers,
     warmMessages() {
       const qn = st.closed ? undefined : current();
       if (!qn) return undefined;

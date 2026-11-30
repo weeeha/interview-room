@@ -6,6 +6,7 @@ import type { InterviewerProfile, QuestionBank, Session, Turn } from "../../shar
 import { loadBanks } from "./banks/load.ts";
 import { createEngine, type Engine, type EngineEvent, type EngineSentence } from "./interviewer/engine.ts";
 import { PROFILES } from "./interviewer/profiles.ts";
+import { listRooms } from "./routes/rooms.ts";
 import { createLogger } from "./log.ts";
 import type { Providers } from "./providers/index.ts";
 import type { LLMProvider } from "./providers/llm/types.ts";
@@ -45,7 +46,7 @@ export type TurnMeta = {
 
 export type TurnLine =
   | { type: "transcript"; turnIndex: number; text: string; sttMs: number }
-  | { type: "sentence"; turnIndex: number; sentenceIndex: number; text: string; kind: Turn["kind"] }
+  | { type: "sentence"; turnIndex: number; sentenceIndex: number; text: string; kind: Turn["kind"]; speaker?: number }
   | { type: "audio"; turnIndex: number; sentenceIndex: number; url: string }
   | { type: "done"; turnIndex: number; kind: Turn["kind"]; closing: boolean; latency: { sttMs: number; llmFirstTokenMs: number } }
   | { type: "error"; stage: "stt" | "llm" | "tts"; message: string };
@@ -64,6 +65,8 @@ export type SessionServiceOptions = {
   getProviders: () => Providers;
   sessionsDir: string;
   banksDir: string;
+  /** Room records, read when a session is created to tell a panel room from a one-interviewer room. */
+  roomsDir?: string;
   /** Wall clock in ms. Injected by tests. */
   now?: () => number;
   /** Called once when a session ends. The feedback pass plugs in here. */
@@ -160,6 +163,13 @@ export function createSessionService(opts: SessionServiceOptions) {
   const dirOf = (id: string) => join(sessionsDir, id);
   const elapsed = (s: Session) => Math.max(0, clock() - Date.parse(s.startedAt));
 
+  /** True when the room is a panel with at least two interviewer seats. An unknown room has one interviewer. */
+  function panelSpeakers(roomId: string): boolean {
+    if (!opts.roomsDir) return false;
+    const room = listRooms(opts.roomsDir).find((r) => r.id === roomId);
+    return room?.kind === "panel" && room.interviewerAnchors.length >= 2;
+  }
+
   function checkId(id: string): void {
     if (!ID_RE.test(id)) throw new HttpError(404, "Session not found");
   }
@@ -192,6 +202,7 @@ export function createSessionService(opts: SessionServiceOptions) {
       roleContext: session.roleContext,
       llm,
       now: () => elapsed(session),
+      speakerCount: session.speakerCount ?? 1,
     });
     if (engineState) engine.restore(engineState);
     return { session, engine, bank, profile, timing, queue: Promise.resolve(), ahead: new Map() };
@@ -282,6 +293,7 @@ export function createSessionService(opts: SessionServiceOptions) {
       bankId: bank.id,
       profileId: profile.id,
       targetDurationSec: Math.min(3600, Math.max(60, target)),
+      ...(panelSpeakers(String(input.roomId || "interview-office")) ? { speakerCount: 2 } : {}),
       ...(input.roleContext?.trim() ? { roleContext: input.roleContext.trim() } : {}),
       providers: { stt: p.stt.name, llm: p.llm.name, tts: p.tts.name },
       status: "created",
@@ -500,7 +512,7 @@ export function createSessionService(opts: SessionServiceOptions) {
       const synth = (s: EngineSentence, sentenceIndex: number) => async () => {
         if (signal.aborted || ttsError) return;
         try {
-          const out = await providers.tts.synthesize(s.text, profile.voiceId);
+          const out = await providers.tts.synthesize(s.text, voiceFor(profile, s.speaker));
           if (!out || signal.aborted) return;
           const file = `turn-${pad2(turnIndex)}-s${sentenceIndex}.wav`;
           await mkdir(join(dir, "audio"), { recursive: true });
@@ -523,7 +535,7 @@ export function createSessionService(opts: SessionServiceOptions) {
           produced.push(s);
           firstSentenceAt ??= clock();
           mark("firstSentenceMs");
-          emit({ type: "sentence", turnIndex, sentenceIndex, text: s.text, kind: s.kind });
+          emit({ type: "sentence", turnIndex, sentenceIndex, text: s.text, kind: s.kind, ...(s.speaker !== undefined ? { speaker: s.speaker } : {}) });
           ttsChain = ttsChain.then(synth(s, sentenceIndex));
         }
       } catch (e) {
@@ -547,6 +559,7 @@ export function createSessionService(opts: SessionServiceOptions) {
           role: "interviewer",
           kind: last.kind,
           ...(qid ? { questionId: qid } : {}),
+          ...(last.speaker !== undefined ? { speaker: last.speaker } : {}),
           text: spoken,
           ...(firstAudioPath ? { audioPath: firstAudioPath } : {}),
           startMs,
@@ -600,7 +613,7 @@ export function createSessionService(opts: SessionServiceOptions) {
       // Render the next bank question while the candidate answers, so moving on costs a cache read.
       const upcoming = engine.upcomingQuestion();
       if (upcoming && providers.tts.prepare) {
-        providers.tts.prepare(upcoming, profile.voiceId).catch((e) => log.warn(`prepare next question failed: ${errMsg(e)}`));
+        providers.tts.prepare(upcoming, voiceFor(profile, engine.upcomingSpeaker())).catch((e) => log.warn(`prepare next question failed: ${errMsg(e)}`));
       }
     } catch (e) {
       emit({ type: "error", stage: "llm", message: errMsg(e) });
@@ -619,6 +632,11 @@ export function createSessionService(opts: SessionServiceOptions) {
   }
 
   return { create, get, list, end, checkTurn, runTurn, transcribeAhead, audioPath, sessionsDir };
+}
+
+/** The first interviewer speaks with the style's voice, the second (in a panel) with its panel voice. */
+export function voiceFor(profile: InterviewerProfile, speaker = 0): string {
+  return speaker === 0 ? profile.voiceId : profile.panelVoiceId;
 }
 
 export type SessionService = ReturnType<typeof createSessionService>;

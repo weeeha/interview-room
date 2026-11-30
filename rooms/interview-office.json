@@ -2,6 +2,7 @@
   "id": "interview-office",
   "label": "Interview office",
   "kind": "office",
+  "description": "One interviewer across a desk.",
   "splatPath": "media/rooms/interview-office/room.spz",
   "sourcePrompt": "A quiet small meeting room with a wooden table, two chairs facing each other and a window with soft daylight.",
   "coordinateConvention": "marble_raw_opencv",

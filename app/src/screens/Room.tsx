@@ -2,6 +2,7 @@ import { sessionStartOnPerfClock } from "../session/clock.ts";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import type { Room as RoomRecord } from "../../../shared/types";
+import { speakerAnchors, speakerLabel } from "../room/speakers.ts";
 import { endSession, getHealth, getRooms, getSession, streamTurn, transcribeAhead, type Health, type SessionDetail } from "../api.ts";
 import { MicError, startCapture, type CaptureHandle } from "../audio/capture.ts";
 import { createPlayback, type Playback } from "../audio/playback.ts";
@@ -58,11 +59,13 @@ type ForcedState = (typeof FORCED_STATES)[number];
 function forcedSnapshot(state: ForcedState, real: LoopSnapshot): LoopSnapshot {
   const listening: LoopSnapshot = { ...real, phase: "listening", silenceStage: 0, error: null, candidateTurns: 0 };
   const question = "First question: tell me about a project you led from start to finish.";
+  // In a panel session the sample line belongs to the second interviewer, so the label shows "Interviewer 2".
+  const panelLine = { interviewerSpeaker: 1 };
   switch (state) {
     case "interviewer-speaking":
-      return { ...listening, phase: "interviewer", interviewerCaption: question };
+      return { ...listening, ...panelLine, phase: "interviewer", interviewerCaption: question };
     case "candidate-speaking":
-      return { ...listening, phase: "candidate", interviewerCaption: question, candidateCaption: "I started by asking the counter staff what went wrong", candidateTurns: 1 };
+      return { ...listening, ...panelLine, phase: "candidate", interviewerCaption: question, candidateCaption: "I started by asking the counter staff what went wrong", candidateTurns: 1 };
     case "silence-prompt":
       return { ...listening, silenceStage: 1, interviewerCaption: question };
     case "provider-error":
@@ -131,7 +134,9 @@ export function Room() {
   const startedRef = useRef(false);
   const slotRef = useRef<HTMLDivElement | null>(null);
   const backdropRef = useRef<Backdrop | null>(null);
-  const voiceRef = useRef<SpatialVoice | null>(null);
+  // One spatial voice per interviewer while the room shows (two in a panel session).
+  const voiceRef = useRef<SpatialVoice[] | null>(null);
+  const [speakerCount, setSpeakerCount] = useState(1);
   const debug = debugOn;
 
   // Load the session and the server settings.
@@ -143,6 +148,7 @@ export function Room() {
         const [session, h] = await Promise.all([getSession(id, ctrl.signal), getHealth(ctrl.signal).catch(() => null)]);
         if (ctrl.signal.aborted) return;
         setHealth(h);
+        setSpeakerCount(session.speakerCount ?? 1);
         if (session.status === "ended" || session.status === "reported") {
           navigate(`/report/${id}`, { replace: true });
           return;
@@ -167,7 +173,7 @@ export function Room() {
   }, [id, navigate, attempt, forced]);
 
   const teardown = useCallback(() => {
-    voiceRef.current?.dispose();
+    for (const v of voiceRef.current ?? []) v.dispose();
     voiceRef.current = null;
     loopRef.current?.dispose();
     loopRef.current = null;
@@ -199,7 +205,9 @@ export function Room() {
         viewportWidth: () => window.innerWidth,
         webgl: webglAvailable,
         onChange: setBd,
-        onCamera: (yaw, pitch) => voiceRef.current?.update(yaw, pitch),
+        onCamera: (yaw, pitch) => {
+          for (const v of voiceRef.current ?? []) v.update(yaw, pitch);
+        },
         sceneOverrides: splatOverride ? SAMPLE_OVERRIDES : undefined,
       });
       backdropRef.current = backdrop;
@@ -233,21 +241,25 @@ export function Room() {
   useEffect(() => {
     const playback = playbackRef.current;
     const ctx = ctxRef.current;
-    const anchor = roomRec?.interviewerAnchors[0]?.position;
-    if (spatial && playback && ctx && roomRec && anchor && !voiceRef.current) {
+    const anchors = roomRec ? speakerAnchors(roomRec, speakerCount) : [];
+    if (spatial && playback && ctx && roomRec && anchors.length > 0 && !voiceRef.current) {
+      const made: SpatialVoice[] = [];
       try {
-        const v = createSpatialVoice({ audioContext: ctx, source: playback.output, anchor, seat: roomRec.seat });
+        anchors.forEach((anchor, k) => {
+          made.push(createSpatialVoice({ audioContext: ctx, source: playback.speakerOutput(k), anchor, seat: roomRec.seat }));
+        });
         const view = backdropRef.current?.view();
-        if (view) v.update(view.getCameraYawDeg(), view.getCameraPitchDeg());
-        voiceRef.current = v;
+        if (view) for (const v of made) v.update(view.getCameraYawDeg(), view.getCameraPitchDeg());
+        voiceRef.current = made;
       } catch {
+        for (const v of made) v.dispose();
         voiceRef.current = null;
       }
     } else if (!spatial && voiceRef.current) {
-      voiceRef.current.dispose();
+      for (const v of voiceRef.current) v.dispose();
       voiceRef.current = null;
     }
-  }, [spatial, roomRec]);
+  }, [spatial, roomRec, speakerCount]);
 
   // Enter VR (task 5.2, not tested on a headset). The code loads only when the browser reports immersive VR.
   useEffect(() => {
@@ -284,7 +296,7 @@ export function Room() {
     const t = setInterval(() => {
       if (document.hidden) return;
       const view = backdropRef.current?.view();
-      if (bd.ready) view?.setMarkerLevel(playbackRef.current?.level() ?? 0);
+      if (bd.ready) view?.setMarkerLevel(playbackRef.current?.level() ?? 0, playbackRef.current?.currentSpeaker());
       if (debugOn) setDbg({ fps: view?.getFps() ?? 0, yaw: view?.getCameraYawDeg() ?? 0 });
     }, 100);
     return () => clearInterval(t);
@@ -398,7 +410,7 @@ export function Room() {
         onEnded: () => navigate(`/report/${id}`),
       });
       loopRef.current = loop;
-      if (debug) (window as unknown as { __room?: unknown }).__room = { loop, playback, voice: () => voiceRef.current?.debug() ?? null };
+      if (debug) (window as unknown as { __room?: unknown }).__room = { loop, playback, voice: () => voiceRef.current?.map((v) => v.debug()) ?? null };
       setSnap(loop.snapshot());
       setElapsed((performance.now() - startMs) / 1000);
       setGate({ kind: "live" });
@@ -645,7 +657,7 @@ export function Room() {
       <div className="room-bottom">
         {showCaptions && (
           <div className="captions" aria-live="polite">
-            <p className="cap-who">Interviewer</p>
+            <p className="cap-who">{speakerLabel(speakerCount > 1 ? snap.interviewerSpeaker : undefined)}</p>
             <p className="cap-text">{snap.interviewerCaption || (snap.phase === "thinking" ? "..." : "")}</p>
             {snap.candidateCaption && (
               <p className="cap-you">

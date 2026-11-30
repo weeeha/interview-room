@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { createApp } from "../index.ts";
+import { listRooms } from "./rooms.ts";
 
 const dirs: string[] = [];
 afterEach(() => {
@@ -10,6 +11,13 @@ afterEach(() => {
 });
 
 describe("rooms", () => {
+  it("test_panel_room_has_two_anchors", () => {
+    const panel = listRooms("./rooms").find((r) => r.id === "panel-room");
+    expect(panel?.kind).toBe("panel");
+    expect(panel?.interviewerAnchors).toHaveLength(2);
+    expect(panel?.description).toBe("A long table, two interviewers.");
+  });
+
   it("lists the room metadata in rooms/", async () => {
     const res = await createApp({}).request("/api/rooms");
     const body = (await res.json()) as { rooms: Array<{ id: string; splatPath: string; note?: string }> };

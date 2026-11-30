@@ -58,3 +58,26 @@ Constraints read before the work, audit after. Evidence below.
 - CPY-4 and CPY-7: no exclamation marks, no invented numbers (sample caption text in the dev-only forced states is plain invented interview text). CMP-7: one filled control per view in each state (Start, Retry, Retry microphone or Open report); Skip room and End session are outlined. STA-6: the room state has a word (notice, status line), not just colour. LAY-15: the notice and loading banners appear above the captions without moving them (the bottom block is anchored to the bottom).
 - Not checked: Safari; the render tier does not click through states, so hover and focus on the Skip room button were read from the page styles (the shared `:focus-visible` rule), not measured on that button; contrast of captions over a real Marble room (only the butterfly sample); the draft's screenshots were compared by eye, not by pixels.
 - Reviewer: the skill asks for a fresh-eyes reviewer agent; I may not spawn agents, so this pass was done by me. A cold review is still open.
+
+## Panel room (task 3.5, 2026-11-29)
+
+Spec `docs/panel-room-spec.md`, plan `docs/panel-room-plan.md`. Built on the flat backdrop and the public sample splat; no Marble panel room exists, so the anchor positions are placeholders.
+
+### Constraints before building (unslop, phase 1)
+- The speaker name goes into the caption plate's existing `cap-who` line, which already said "Interviewer": no new type size, colour or element, and nothing moves when the speaker changes (LAY-15).
+- The speaker is a word on screen, not a colour (STA-6).
+- The second marker is the same sprite as the first.
+
+### What was run
+- `npm test`: 291 of 291 pass (265 before the change), typecheck and lint clean.
+- Headless Chrome 158, fake microphone, local services, 5-minute sessions with 8 scripted answers and the sample splat:
+  - Panel session `0mx2id0sa780a` (load 23 to 28): `speakerCount` 2; questions q1, q5, q8 asked by speakers 0, 1, 0; every follow-up and silence prompt by its question's speaker; audio on every interviewer turn. Interviewer 2's question started in 7 ms and its silence prompt in 5 ms, so both were rendered ahead in the second voice. Captions seen: "Interviewer", "Interviewer 1", "Interviewer 2". Panners at [-0.8, 1.2, -2] and [0.8, 1.2, -2], azimuth -21.8 and +21.8 degrees with the view straight ahead. Report quotes: 14 of 14 verified.
+  - Office session `0mx2ihmtr28c7` right after it (load 28 to 20): no `speaker` field anywhere in the log, one panner at the office anchor, caption "Interviewer".
+  - Turn-taking gap: panel median 3354 ms (n=7), office median 3692 ms (n=7) in the same conditions. Both are above the 2.5 s target; the panel is not slower. Load was 20 to 34, so these are not clean numbers.
+  - An earlier panel session (`0mx2hscmjb0a9`, load 57 to 81) had audio on one interviewer turn only: Kokoro took 6 to 7 s per line at that load (measured directly, both voices alike), so each reply was cut off by the next scripted answer before its audio was written. The speaker rule held in that run too.
+- Playwright WebKit 27.2 (the engine behind Safari, not Safari itself): the setup card reads "A long table, two interviewers."; the report of `0mx2hscmjb0a9` labels 6 lines "Interviewer 1" and 3 "Interviewer 2"; the panel room renders the sample splat with both markers; the forced interviewer state shows "Interviewer 2" at 1440 and 390 and the office session shows "Interviewer"; no page errors. WebKit has no fake microphone, so no live session ran there.
+- Unslop after: `rules.mjs` selftest passed, then 0 hits on the changed files; render tier on the panel room and the panel report at 375 and 1280: 0 FAIL, 10 WARN, all the existing visually hidden "audio" span.
+
+### Not verified
+- Real Safari, a real microphone, headphones (AC-22 by ear), a real Marble panel room, the headset.
+

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Session } from "../../../shared/types.ts";
 import type { Report } from "../reportApi.ts";
-import { audioFile, audioUrl, deliveryRows, emptyTurnNote, formatSeconds, isLong, nextQuestionIndex, questionText, stageLabel, transcriptMarkdown } from "./reportView.ts";
+import { audioFile, audioUrl, deliveryRows, emptyTurnNote, formatSeconds, isLong, nextQuestionIndex, questionText, speaker, stageLabel, transcriptMarkdown } from "./reportView.ts";
 
 const session: Session = {
   id: "abc123def",
@@ -27,6 +27,19 @@ const report: Report = {
 };
 
 describe("report view logic", () => {
+  it("test_panel_turns_are_labelled_by_speaker", () => {
+    expect(speaker({ role: "interviewer", speaker: 1 })).toBe("Interviewer 2");
+    expect(speaker({ role: "interviewer", speaker: 0 })).toBe("Interviewer 1");
+    expect(speaker({ role: "interviewer" })).toBe("Interviewer");
+    expect(speaker({ role: "candidate" })).toBe("You");
+  });
+
+  it("test_markdown_names_the_panel_speaker", () => {
+    const panel: Session = { ...session, speakerCount: 2, turns: [{ ...session.turns[0]!, speaker: 1 }, ...session.turns.slice(1)] };
+    expect(transcriptMarkdown(panel, report, "Meta.")).toContain("**Interviewer 2, turn 0:** Tell me about a project.");
+    expect(transcriptMarkdown(session, report, "Meta.")).toContain("**Interviewer, turn 0:**");
+  });
+
   it("test_empty_turn_note_names_who_was_silent", () => {
     const cutOff = { role: "interviewer", text: "  ", interrupted: true } as const;
     const unsaved = { role: "interviewer", text: "" } as const;

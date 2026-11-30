@@ -47,7 +47,7 @@ export type TurnMeta = {
 
 export type TurnLine =
   | { type: "transcript"; turnIndex: number; text: string; sttMs?: number }
-  | { type: "sentence"; turnIndex: number; sentenceIndex: number; text: string; kind?: string }
+  | { type: "sentence"; turnIndex: number; sentenceIndex: number; text: string; kind?: string; speaker?: number }
   | { type: "audio"; turnIndex: number; sentenceIndex: number; url: string }
   | { type: "done"; turnIndex: number; kind?: string; closing: boolean; latency?: { sttMs?: number; llmFirstTokenMs?: number } }
   | { type: "error"; stage: "stt" | "llm" | "tts"; message: string };
@@ -59,6 +59,8 @@ export type SessionDetail = {
   status: string;
   targetDurationSec: number;
   bankId?: string;
+  /** 2 in a panel session; absent means one interviewer. */
+  speakerCount?: number;
   turns: Array<{ index: number; role: string; text: string }>;
 };
 

@@ -5,6 +5,7 @@ import { SparkRenderer, type SplatMesh } from "@sparkjsdev/spark";
 import type { Room } from "../../../shared/types";
 import { loadScene } from "./loadScene";
 import { createMarker, type Marker } from "./marker";
+import { markerLevels } from "./speakers";
 import { SceneLoadError } from "./fetchSplat";
 import type { SceneOverrides } from "./sceneTransform";
 import { createFpsMeter, createSeatCamera, degToRad } from "./seatCamera";
@@ -28,7 +29,8 @@ export type RoomView = {
   getFps(): number;
   getCameraYawDeg(): number;
   getCameraPitchDeg(): number;
-  setMarkerLevel(level: number): void;
+  /** The level drives the marker of `speaker` (default 0); the other markers rest. */
+  setMarkerLevel(level: number, speaker?: number): void;
   /** Abort loading. The error callback receives a "stopped" error. */
   skip(): void;
   /** What Enter VR needs (task 5.2). Null when the view did not start. */
@@ -86,9 +88,10 @@ export function createRoomView(opts: RoomViewOptions): RoomView {
   scene.add(spark);
   size();
 
-  const anchor = room.interviewerAnchors[0]?.position;
-  let marker: Marker | null = null;
-  let markerLevel = 0;
+  // One marker per interviewer anchor. Only the one whose interviewer is speaking pulses.
+  const anchors = room.interviewerAnchors.map((a) => a.position);
+  let markers: Marker[] = [];
+  let levels: number[] = anchors.map(() => 0);
   let splat: SplatMesh | null = null;
   let ready = false;
   let firstFrameDone = false;
@@ -143,8 +146,10 @@ export function createRoomView(opts: RoomViewOptions): RoomView {
     const now = performance.now();
     const dt = now - lastTs;
     lastTs = now;
-    marker?.setLevel(markerLevel);
-    marker?.tick(dt);
+    markers.forEach((m, i) => {
+      m.setLevel(levels[i] ?? 0);
+      m.tick(dt);
+    });
     if (xrOn()) {
       // three.js sets the camera from the headset inside render. The listener follows last frame's pose.
       renderer.render(scene, camera);
@@ -200,10 +205,11 @@ export function createRoomView(opts: RoomViewOptions): RoomView {
       }
       splat = s;
       scene.add(s);
-      if (anchor) {
-        marker = createMarker(anchor);
-        scene.add(marker.object);
-      }
+      markers = anchors.map((a) => {
+        const m = createMarker(a);
+        scene.add(m.object);
+        return m;
+      });
       ready = true;
       fps.reset();
     },
@@ -217,8 +223,8 @@ export function createRoomView(opts: RoomViewOptions): RoomView {
     getFps: () => fps.fps(),
     getCameraYawDeg: () => seatCam.yawDeg(),
     getCameraPitchDeg: () => seatCam.pitchDeg(),
-    setMarkerLevel(level) {
-      markerLevel = level;
+    setMarkerLevel(level, speaker) {
+      levels = markerLevels(level, speaker, anchors.length);
     },
     skip() {
       abort.abort();
@@ -257,10 +263,11 @@ export function createRoomView(opts: RoomViewOptions): RoomView {
       el.removeEventListener("pointerup", onUp);
       el.removeEventListener("pointercancel", onUp);
       el.removeEventListener("pointermove", onMove);
-      if (marker) {
-        scene.remove(marker.object);
-        marker.dispose();
+      for (const m of markers) {
+        scene.remove(m.object);
+        m.dispose();
       }
+      markers = [];
       if (splat) {
         scene.remove(splat);
         splat.dispose();

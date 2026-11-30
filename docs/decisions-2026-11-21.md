@@ -88,3 +88,8 @@ Measured (headless Chrome, fake microphone, local services, model already warm i
 Fresh-eyes review (first one by a reviewer who did not build the screens, 2026-11-28, source and audit notes only, no rendering): 9 findings. Fixed: the E key (24) and the empty-turn label (23, made to check `interrupted`), the date format (25). Not a bug: "the report status flashes 'server restarted' after ending" does not happen, because ending the session starts the report before the end request returns. Left for the owner: the identical "room view" tile on all three setup cards, bare "2 of 4" rubric scores when the model gave no reason, the caption box being one live region (screen readers may re-read streaming text), the J/K hint not naming `[` and `]`, and the indentation of the VR button block in `Room.tsx`.
 
 Safari, 2026-11-28: still not run. Safari's "Allow remote automation" is off, so WebDriver cannot drive it, and this session could not take screenshots (macOS Screen Recording and Accessibility are not granted to the app that runs it). Switching either on is the owner's call.
+
+## Taken 2026-11-29, panel room (branch `build/panel-room`)
+
+27. The panel room is built now, on the flat backdrop, with the anchor positions as data. This overrides decision 6 on the owner's go-ahead, relayed by the controller session on 2026-11-29; the owner can still revert it. Assumed until the owner confirms: the same persona for both interviewers, the labels "Interviewer 1" and "Interviewer 2", the drafted panel opening lines, and the second voices `bm_george` (warm), `bf_isabella` (neutral) and `am_adam` (probing).
+

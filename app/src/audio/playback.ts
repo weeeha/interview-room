@@ -1,10 +1,11 @@
-// Interviewer voice playback. Items with a url are fetched, decoded and played through one
-// GainNode (`output`). Items without a url are spoken with speechSynthesis. Items play in order.
+// Interviewer voice playback. Items with a url are fetched, decoded and played through their
+// speaker's GainNode (`speakerOutput(k)`; `output` is speaker 0). Items without a url are spoken with speechSynthesis. Items play in order.
 // Audio items are decoded as soon as they are queued, so the next sentence is ready when the
 // current one ends. Between two audio items the gap is one `ended` event (a few ms).
 
-export type PlaybackItem = { turnIndex: number; sentenceIndex: number; text: string; url?: string };
-export type SentenceInfo = { turnIndex: number; sentenceIndex: number; text: string };
+/** `speaker` is set only in a panel session: which interviewer says this line. */
+export type PlaybackItem = { turnIndex: number; sentenceIndex: number; text: string; url?: string; speaker?: number };
+export type SentenceInfo = { turnIndex: number; sentenceIndex: number; text: string; speaker?: number };
 export type StopResult = {
   playedMs: number;
   /** Fully spoken sentences, plus the spoken part of the one that was cut off. */
@@ -38,7 +39,12 @@ export type Playback = {
   onSentenceStart(cb: (e: SentenceInfo) => void): () => void;
   onIdle(cb: () => void): () => void;
   level(): number;
+  /** Speaker 0's node, the same as speakerOutput(0). */
   output: AudioNode;
+  /** The node a speaker's audio plays through, made on first use. Connected to the destination and the level meter. */
+  speakerOutput(speaker: number): AudioNode;
+  /** Whose line is playing now (0 when the line has no speaker), or undefined when nothing plays. */
+  currentSpeaker(): number | undefined;
   isPlaying(): boolean;
 };
 
@@ -98,11 +104,20 @@ export function createPlayback(opts: PlaybackOptions): Playback {
   const makeUtterance = opts.createUtterance ?? ((t: string) => new SpeechSynthesisUtterance(t));
   const doFetch = opts.fetchImpl ?? ((...a: Parameters<typeof fetch>) => fetch(...a));
 
-  const gain = ctx.createGain();
   const analyser = ctx.createAnalyser();
   analyser.fftSize = 1024;
-  gain.connect(opts.destination ?? ctx.destination);
-  gain.connect(analyser);
+  const outputs = new Map<number, GainNode>();
+  const speakerOutput = (speaker: number): GainNode => {
+    let node = outputs.get(speaker);
+    if (!node) {
+      node = ctx.createGain();
+      node.connect(opts.destination ?? ctx.destination);
+      node.connect(analyser);
+      outputs.set(speaker, node);
+    }
+    return node;
+  };
+  const gain = speakerOutput(0);
   const scratch = new Uint8Array(analyser.fftSize);
 
   const startCbs = new Set<(e: { turnIndex: number; atMs: number; enqueuedAtMs?: number; decodedAtMs?: number }) => void>();
@@ -158,7 +173,9 @@ export function createPlayback(opts: PlaybackOptions): Playback {
       lastStartedTurn = item.turnIndex;
       for (const cb of startCbs) cb({ turnIndex: item.turnIndex, atMs: now(), enqueuedAtMs: entry?.enqueuedAtMs, decodedAtMs: entry?.decodedAtMs });
     }
-    for (const cb of sentenceCbs) cb({ turnIndex: item.turnIndex, sentenceIndex: item.sentenceIndex, text: item.text });
+    const info: SentenceInfo = { turnIndex: item.turnIndex, sentenceIndex: item.sentenceIndex, text: item.text };
+    if (item.speaker !== undefined) info.speaker = item.speaker;
+    for (const cb of sentenceCbs) cb(info);
   }
 
   function playBuffer(entry: Entry, buf: AudioBuffer, gen: number): Promise<void> {
@@ -166,7 +183,7 @@ export function createPlayback(opts: PlaybackOptions): Playback {
     return new Promise((resolve) => {
       const source = ctx.createBufferSource();
       source.buffer = buf;
-      source.connect(gain);
+      source.connect(speakerOutput(item.speaker ?? 0));
       const a: Active = { item, kind: "audio", startedAt: ctx.currentTime, durationMs: buf.duration * 1000, source };
       active = a;
       const finish = () => {
@@ -328,6 +345,8 @@ export function createPlayback(opts: PlaybackOptions): Playback {
     },
 
     output: gain,
+    speakerOutput,
+    currentSpeaker: () => (active ? (active.item.speaker ?? 0) : undefined),
     isPlaying: () => active !== null || queue.length > 0 || loading,
   };
 }

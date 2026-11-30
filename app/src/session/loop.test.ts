@@ -146,6 +146,16 @@ function setup(over: Partial<LoopOptions> = {}) {
 const wav = new Blob(["x"], { type: "audio/wav" });
 
 describe("turn loop", () => {
+  it("test_loop_passes_the_speaker_to_playback", async () => {
+    const t = setup();
+    t.loop.start();
+    await tick();
+    t.requests[0]!.stream.push({ type: "sentence", turnIndex: 0, sentenceIndex: 0, text: "Question two.", speaker: 1 } as TurnLine);
+    t.requests[0]!.stream.push({ type: "audio", turnIndex: 0, sentenceIndex: 0, url: "/a/0.wav" });
+    await tick();
+    expect(t.pb.enqueued).toEqual([{ turnIndex: 0, sentenceIndex: 0, text: "Question two.", url: "/a/0.wav", speaker: 1 }]);
+  });
+
   it("test_barge_in_stops_playback", async () => {
     const t = setup();
     t.loop.start();
